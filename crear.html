@@ -44,7 +44,7 @@
   /* Formulario */
   form { background: var(--paper); color: var(--ink); border-radius: 3px; padding: clamp(22px, 4vw, 36px); box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); }
   .field { margin-bottom: 22px; }
-  label { display: flex; justify-content: space-between; font: 600 .72rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); margin-bottom: 8px; }
+  label { display: flex; justify-content: space-between; gap: 12px; font: 600 .72rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); margin-bottom: 8px; }
   label .opt { font-weight: 500; letter-spacing: .04em; text-transform: none; }
   input, textarea {
     width: 100%; border: 0; border-bottom: 1px solid rgba(20,20,20,.25); background: transparent; border-radius: 0;
@@ -115,6 +115,29 @@
   .disabled { opacity: .45; pointer-events: none; }
   .linkbox.stale { opacity: .45; }
   #gen[disabled] { opacity: .6; cursor: wait; }
+
+  /* Cuándo le llega */
+  .seg { display: inline-flex; border: 1px solid rgba(20,20,20,.22); border-radius: 3px; padding: 3px; gap: 3px; }
+  .seg button {
+    border: 0; border-radius: 2px; background: transparent; cursor: pointer; padding: 9px 18px;
+    font: 500 .84rem/1 var(--ui); color: var(--graphite); transition: background-color .2s, color .2s;
+  }
+  .seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+  .when { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-top: 14px; }
+  .when[hidden] { display: none; }
+  .when input { font: 400 1rem/1.3 var(--ui); min-height: 42px; -webkit-appearance: none; appearance: none; }
+  .hint.err { color: var(--red); }
+
+  /* Correos programados */
+  .queue { margin-top: 56px; padding-top: 26px; border-top: 1px solid rgba(244,241,234,.16); }
+  .queue[hidden] { display: none; }
+  .queue h2 { font: 600 .72rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(244,241,234,.55); margin: 0 0 6px; }
+  .queue ul { list-style: none; margin: 0; padding: 0; }
+  .queue li { display: grid; grid-template-columns: 1fr auto; column-gap: 16px; align-items: center; padding: 16px 0; border-bottom: 1px solid rgba(244,241,234,.1); }
+  .queue .qt { font: 600 .7rem/1.3 var(--ui); letter-spacing: .1em; text-transform: uppercase; color: rgba(244,241,234,.6); }
+  .queue .qwho { font: italic 400 1.2rem/1.25 var(--serif); margin-top: 4px; }
+  .queue .qmail { font: 400 .8rem/1.4 var(--ui); color: rgba(244,241,234,.6); overflow-wrap: anywhere; }
+  .queue .btn { grid-row: 1 / span 3; grid-column: 2; min-height: 38px; padding: 0 14px; font-size: .66rem; }
 </style>
 </head>
 <body>
@@ -143,6 +166,18 @@
       <div class="field">
         <label for="correo">Correo de quien recibe <span class="opt">Para enviarle el sobre</span></label>
         <input id="correo" class="small" type="email" inputmode="email" autocomplete="off" placeholder="ana@empresa.com" />
+      </div>
+      <div class="field">
+        <label for="fecha">Cuándo le llega <span class="opt">Hora del centro</span></label>
+        <div class="seg" role="radiogroup" aria-label="Cuándo le llega">
+          <button type="button" role="radio" id="cAhora" aria-checked="true">Ahora</button>
+          <button type="button" role="radio" id="cProg" aria-checked="false">Programar</button>
+        </div>
+        <div class="when" id="when" hidden>
+          <input id="fecha" class="small" type="date" aria-label="Fecha" />
+          <input id="hora" class="small" type="time" step="300" value="08:00" aria-label="Hora" />
+        </div>
+        <p class="hint" id="whenHint">Sale en cuanto das clic en enviar.</p>
       </div>
       <div class="field">
         <label for="msg">Mensaje <span class="opt">Opcional</span></label>
@@ -192,6 +227,11 @@
       </div>
     </div>
   </div>
+
+  <section class="queue" id="queue" hidden>
+    <h2>Correos programados</h2>
+    <ul id="qList"></ul>
+  </section>
 </div>
 
 <script>
@@ -294,25 +334,113 @@
 
   ["para", "de", "msg", "activar"].forEach(function (id) { $(id).addEventListener("input", build); });
   function correoValido() { return /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test($("correo").value.trim()); }
-  function estadoMail() { $("mail").disabled = !(shortUrl && shortKey === last.key && correoValido()); }
+  // ---- Cuándo le llega: ahora o programado (Resend lo manda a esa hora; máximo 30 días antes)
+  var PROG = false, enviando = false, ultimoEnvio = "";
+  var MX = 6 * 3600e3; // centro de México: UTC−6 todo el año (sin horario de verano desde 2022)
+  var MAX_DIAS = 30;
+  var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function diaMX(masDias) { return new Date(Date.now() - MX + (masDias || 0) * 864e5).toISOString().slice(0, 10); }
+  function legible(iso) { // "jueves 24 de diciembre a las 8:00"
+    var d = new Date(new Date(iso).getTime() - MX), h = d.getUTCHours();
+    return DIAS[d.getUTCDay()] + " " + d.getUTCDate() + " de " + MESES[d.getUTCMonth()] +
+      (h === 1 ? " a la " : " a las ") + h + ":" + ("0" + d.getUTCMinutes()).slice(-2);
+  }
+  $("fecha").min = diaMX(0); $("fecha").max = diaMX(MAX_DIAS);
+  $("fecha").value = diaMX(0) <= "2026-12-24" ? "2026-12-24" : diaMX(1);
+  function cuando() { // "" = ahora; null = fecha incompleta
+    if (!PROG) return "";
+    var f = $("fecha").value, h = $("hora").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{2}:\d{2}/.test(h)) return null;
+    return f + "T" + h.slice(0, 5) + ":00-06:00";
+  }
+  function cuandoValido() {
+    var c = cuando(), msg, err = false;
+    if (!PROG) msg = "Sale en cuanto das clic en enviar.";
+    else if (c === null) { msg = "Elige la fecha y la hora."; err = true; }
+    else {
+      var t = new Date(c).getTime();
+      if (t < Date.now() + 2 * 60e3) { msg = "Esa hora ya pasó. Elige una más adelante."; err = true; }
+      else if (t > Date.now() + MAX_DIAS * 864e5 - 60e3) { msg = "Se puede programar hasta 30 días antes."; err = true; }
+      else msg = "Le llega el " + legible(c) + ".";
+    }
+    $("whenHint").textContent = msg; $("whenHint").classList.toggle("err", err);
+    return !err;
+  }
+  function modo(p) {
+    PROG = p;
+    $("cAhora").setAttribute("aria-checked", String(!p)); $("cProg").setAttribute("aria-checked", String(p));
+    $("when").hidden = !p; estadoMail();
+  }
+  $("cAhora").addEventListener("click", function () { modo(false); });
+  $("cProg").addEventListener("click", function () { modo(true); });
+
+  function estadoMail() {
+    var ok = cuandoValido();
+    if (enviando) return;
+    $("mail").textContent = PROG ? "Programar correo con el sobre" : "Enviar correo con el sobre";
+    $("mail").disabled = !(shortUrl && shortKey === last.key && correoValido() && ok);
+  }
   function enviar() {
     var clave = $("clave").value.trim();
     if (!clave) { toast("Escribe la clave del equipo."); return; }
-    var correo = $("correo").value.trim();
-    $("mail").disabled = true; $("mail").textContent = "Enviando…";
+    if (!cuandoValido()) return;
+    var correo = $("correo").value.trim(), c = cuando();
+    var firma = shortUrl + "|" + correo.toLowerCase() + "|" + c;
+    if (firma === ultimoEnvio && !confirm(c ? "Ya programaste este correo. ¿Programarlo otra vez?" : "Ya enviaste este correo. ¿Enviarlo otra vez?")) return;
+    enviando = true;
+    $("mail").disabled = true; $("mail").textContent = c ? "Programando…" : "Enviando…";
     fetch("/api/enviar", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ clave: clave, correo: correo, url: shortUrl, p: last.para, d: last.de })
+      body: JSON.stringify({ clave: clave, correo: correo, url: shortUrl, p: last.para, d: last.de, cuando: c || undefined })
     }).then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (res) {
         if (!res.ok) throw new Error(res.j.error || "No se pudo enviar.");
-        toast("Correo enviado a " + correo);
+        ultimoEnvio = firma;
+        if (res.j.programado) { toast("Programado: le llega a " + correo + " el " + legible(res.j.programado) + "."); cargarProgramados(); }
+        else toast("Correo enviado a " + correo);
       })
       .catch(function (e) { toast(e.message); })
-      .then(function () { $("mail").textContent = "Enviar correo con el sobre"; estadoMail(); });
+      .then(function () { enviando = false; estadoMail(); });
   }
   $("mail").addEventListener("click", enviar);
-  ["para", "de", "msg", "activar", "correo"].forEach(function (id) { $(id).addEventListener("input", estadoMail); });
+  ["para", "de", "msg", "activar", "correo", "fecha", "hora"].forEach(function (id) { $(id).addEventListener("input", estadoMail); });
+  ["fecha", "hora"].forEach(function (id) { $(id).addEventListener("change", estadoMail); });
+  setInterval(function () { if (PROG) estadoMail(); }, 30e3); // por si la hora elegida se vuelve pasado
+
+  // ---- Lista de correos programados (la ve todo el equipo)
+  function api(cuerpo) {
+    return fetch("/api/programados", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); });
+  }
+  function cargarProgramados() {
+    var clave = $("clave").value.trim();
+    if (!clave) return;
+    api({ clave: clave }).then(function (res) { pintar(res.ok ? res.j.items || [] : []); }, function () {});
+  }
+  function pintar(items) {
+    var ul = $("qList"); ul.textContent = "";
+    $("queue").hidden = !items.length;
+    items.forEach(function (it) {
+      var li = document.createElement("li"), b = document.createElement("button");
+      [["qt", legible(it.cuando)], ["qwho", (it.p || "Sin nombre") + (it.d ? ", de " + it.d : "")], ["qmail", it.correo]].forEach(function (x) {
+        var s = document.createElement("div"); s.className = x[0]; s.textContent = x[1]; li.appendChild(s);
+      });
+      b.type = "button"; b.className = "btn btn-ghost"; b.textContent = "Cancelar";
+      b.addEventListener("click", function () { cancelar(it, b); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  function cancelar(it, b) {
+    if (!confirm("¿Cancelar el correo para " + (it.p || it.correo) + " (" + it.correo + ") del " + legible(it.cuando) + "?\n\nUn correo cancelado no se puede reprogramar: habría que programarlo de nuevo.")) return;
+    b.disabled = true; b.textContent = "Cancelando…";
+    api({ clave: $("clave").value.trim(), cancelar: it.id }).then(function (res) {
+      if (!res.ok) throw new Error(res.j.error || "No se pudo cancelar.");
+      toast("Correo cancelado"); ultimoEnvio = ""; cargarProgramados();
+    }).catch(function (e) { toast(e.message); b.disabled = false; b.textContent = "Cancelar"; cargarProgramados(); });
+  }
+  $("clave").addEventListener("change", cargarProgramados);
+  cargarProgramados();
   $("gen").addEventListener("click", generar);
   $("copyLink").addEventListener("click", function () { copy(build().url, "Enlace copiado"); });
   $("copyMsg").addEventListener("click", function () { copy(build().text, "Mensaje copiado"); });
