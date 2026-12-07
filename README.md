@@ -27,7 +27,7 @@ https://<dominio>/?p=Ana+Paula&d=Carlos&m=Tu+mensaje&a=<enlace de Substack>&g=12
 | `a` | Enlace de activación (solo https de whitepaper.mx o substack.com) | — |
 | `g` | Se pasa como `ref` al botón de regalar | 64 caracteres |
 
-Regalos de empresa: `e=miranda` muestra el logo de la empresa (opción A); con `&v=b`, la opción B (logo en el sobre y la gift card). Las empresas se dan de alta en `EMPRESAS`, en `index.html`, con sus logos en `assets/empresas/`.
+Regalos de empresa: `e=miranda` muestra el logo de la empresa (opción A); con `&v=b`, la opción B (alianza «Empresa × Whitepaper», logos en blanco). Las empresas se dan de alta en `EMPRESAS`, en `index.html`, con sus logos en `assets/empresas/`.
 
 Los nombres largos (`para`, `de`, `msg`, `activar`, `gift_id`) también funcionan.
 

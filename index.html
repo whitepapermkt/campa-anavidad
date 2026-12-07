@@ -126,7 +126,7 @@
 
   /* Regalo de empresa (?e=clave).
      Opción A (por omisión): logo blanco bajo el titular y en tinta en la nota.
-     Opción B (&v=b): logo a color impreso en el sobre y en la gift card. */
+     Opción B (&v=b): alianza «Empresa × Whitepaper», los dos logos siempre en blanco sobre verde pino. */
   .from-co { margin: clamp(20px, 3.2vh, 30px) 0 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .from-co[hidden] { display: none; }
   .from-co span { font: italic 400 clamp(1.05rem, .4vw + 1rem, 1.25rem)/1 var(--body); color: rgba(244,241,234,.75); }
@@ -135,13 +135,30 @@
   body.op-a .stage-wrap { padding-top: clamp(40px, 5.5vh, 80px); }
   body.op-a .note .sign { justify-content: space-between; min-height: 34px; margin-top: 22px; }
   body.op-a .note .sign img { width: 124px !important; filter: invert(1); opacity: .82; margin-left: auto; }
-  .env-co, .card .co { display: none; }
-  body.op-b .env-stamp { display: none; }
-  body.op-b .env-co { display: block; position: absolute; right: 6.5%; bottom: 9.5%; width: 29%; height: auto; }
-  body.op-b .card .phrase { margin-bottom: 3.6cqw; }
-  body.op-b .card .kind b { display: none; }
-  body.op-b .card .co { display: block; width: 23cqw; height: auto; margin: 3.6cqw auto 0; }
-  body.op-b.empresa .stage.ink .card .co { animation-delay: 1.05s; }
+  .lock { display: none; }
+  body.op-b .lock { display: flex; align-items: center; justify-content: center; gap: calc(var(--lw) * .055); width: var(--lw); margin: 0 auto; }
+  .lock .l-co { width: 41%; height: auto; }
+  .lock .l-wp { width: 43%; height: auto; filter: brightness(0) invert(1); }
+  .lock svg { width: 5%; flex: none; display: block; }
+  body.op-b .topbar .wordmark { display: none; }
+  body.op-b .topbar .edition { display: block; }
+  body.op-b .intro { margin-top: clamp(26px, 4.4vh, 48px); }
+  body.op-b .intro .lock { --lw: min(88vw, 440px); margin-bottom: clamp(30px, 4.6vh, 46px); }
+  body.op-b .stage-wrap { padding-top: clamp(40px, 5.5vh, 80px); }
+  body.op-b .card {
+    grid-template-columns: 1fr; padding: 5cqw;
+    background-color: #2d3b34;
+    background-image: var(--grain-soft), radial-gradient(120% 110% at 50% 35%, rgba(255,255,255,.05), transparent 60%, rgba(0,0,0,.14) 100%);
+  }
+  body.op-b .card::after { content: ""; position: absolute; inset: 2.6cqw; border: 1px solid rgba(244,241,234,.26); border-radius: 1px; }
+  body.op-b .card .illus, body.op-b .card .brand { display: none; }
+  body.op-b .card .txt { color: var(--chalk); }
+  body.op-b .card .lock { --lw: 79cqw; margin-bottom: 7.4cqw; }
+  body.op-b .card .phrase { font-size: 6.8cqw; line-height: 1.14; margin-bottom: 6cqw; }
+  body.op-b .card .kind { color: rgba(244,241,234,.78); }
+  body.op-b .note .sign img { display: none; }
+  .activate .lock { --lw: min(84vw, 400px); }
+  body.op-b .activate .lock { margin-top: clamp(52px, 7vw, 76px); }
   body.empresa .refer { display: none; } /* quien recibe un regalo de empresa no ve el precio */
 
   /* ---------- Stage ---------- */
@@ -514,6 +531,7 @@
   </div>
 
   <div class="intro">
+    <div class="lock"><img class="l-co" alt="" /><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="assets/regalo/logo-whitepaper-alpha.png" alt="" /></div>
     <p class="eyebrow" id="eyebrow">Tienes un regalo</p>
     <h1>Un regalo con <em>mucho por descubrir.</em></h1>
     <p class="from-line" id="fromLine" hidden></p>
@@ -529,9 +547,9 @@
         <div class="illus"><img src="assets/regalo/ilustracion-pino.png" alt="" width="678" height="848" /></div>
         <div class="txt" aria-hidden="true">
           <p class="brand">WHITEPAPER</p>
+          <div class="lock"><img class="l-co" alt="" /><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="assets/regalo/logo-whitepaper-alpha.png" alt="" /></div>
           <p class="phrase"><span>Por un año</span><span>de nuevas historias,</span><span>perspectivas y</span><span>aprendizajes</span></p>
           <p class="kind">Suscripción anual a Whitepaper<b>GIFT CARD</b></p>
-          <img class="co" alt="" />
         </div>
       </div>
 
@@ -539,8 +557,7 @@
         <span class="env-back" aria-hidden="true"></span>
         <span class="env-front paper-tex" aria-hidden="true">
           <span class="env-label"><small>Para</small><span id="envTo">ti</span></span>
-          <span class="env-stamp">Suscripción anual<br />Whitepaper</span>
-          <img class="env-co" alt="" />
+          <span class="env-stamp" id="envStamp">Suscripción anual<br />Whitepaper</span>
         </span>
         <span class="env-flap paper-tex" aria-hidden="true"></span>
       </button>
@@ -645,6 +662,7 @@
       </ol>
       <a class="btn btn-chalk activate-link rv" data-evt="activate_click" data-pos="steps" href="https://www.whitepaper.mx">Activar mi suscripción</a>
       <p class="small rv">Tu suscripción ya está pagada. No tienes que ingresar ninguna tarjeta.</p>
+      <div class="lock"><img class="l-co" alt="" /><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="assets/regalo/logo-whitepaper-alpha.png" alt="" /></div>
     </div>
   </section>
 
@@ -679,7 +697,7 @@
       <div class="inner">
         <div>
           <a class="wordmark" href="https://www.whitepaper.mx">WHITEPAPER</a>
-          <p>Lo que la comunidad empresarial necesita saber.</p>
+          <p id="footLine">Lo que la comunidad empresarial necesita saber.</p>
         </div>
         <nav aria-label="Pie de página">
           <a href="https://www.whitepaper.mx">Whitepaper.mx</a>
@@ -747,7 +765,7 @@
   var EMPRESAS = {
     miranda: {
       nombre: "Miranda Partners",
-      logo: "assets/empresas/miranda-partners.png", color: "assets/empresas/miranda-partners-color.png",
+      logo: "assets/empresas/miranda-partners.png",
       msg: "Gracias por un año de confianza y trabajo en conjunto. Que el próximo venga con nuevas historias, perspectivas y aprendizajes."
     }
   };
@@ -762,9 +780,19 @@
     if (!msg) $("noteMsg").textContent = co.msg;
     env.setAttribute("aria-label", "Abrir tu regalo de " + co.nombre);
     if (opB) {
-      document.querySelectorAll(".env-co, .card .co").forEach(function (im) { im.src = co.color; });
-      $("fromLine").textContent = "De parte de " + co.nombre; $("fromLine").hidden = false;
-      $("noteFrom").textContent = persona ? persona + ", " + co.nombre : co.nombre;
+      var alianza = co.nombre + " × Whitepaper";
+      document.querySelectorAll(".lock .l-co").forEach(function (im) { im.src = co.logo; });
+      document.querySelector(".intro .lock").setAttribute("role", "img");
+      document.querySelector(".intro .lock").setAttribute("aria-label", alianza);
+      document.querySelector(".topbar .edition").textContent = "Navidad 2026";
+      $("fromLine").textContent = "En alianza, por un año de nuevas historias."; $("fromLine").hidden = false;
+      $("envStamp").innerHTML = ""; $("envStamp").append(co.nombre, document.createElement("br"), "× Whitepaper");
+      document.querySelector(".card .phrase").innerHTML = "<span>Por un año de nuevas historias,</span><span>perspectivas y aprendizajes</span>";
+      $("card").setAttribute("aria-label", "Gift card de " + alianza + ": Por un año de nuevas historias, perspectivas y aprendizajes. Suscripción anual a Whitepaper.");
+      if (!msg) $("noteMsg").textContent = co.nombre + " y Whitepaper se unen para regalarte un año de nuevas historias, perspectivas y aprendizajes.";
+      $("noteFrom").textContent = alianza;
+      $("footLine").textContent = "Un regalo en colaboración con " + co.nombre + ".";
+      document.title = (para ? para + ", tienes un regalo" : "Tienes un regalo") + " · " + alianza;
     } else {
       $("coLogo").src = co.logo; $("coLogo").alt = co.nombre;
       $("fromCo").hidden = false; $("fromLine").hidden = true;
