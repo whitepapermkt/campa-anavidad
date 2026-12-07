@@ -5,6 +5,10 @@
     {
       "source": "/:c([2-9a-z]{6})",
       "destination": "/api/r?c=:c"
+    },
+    {
+      "source": "/:e(miranda-a|miranda-b)",
+      "destination": "/"
     }
   ]
 }

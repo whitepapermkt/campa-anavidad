@@ -751,10 +751,12 @@
       msg: "Gracias por un año de confianza y trabajo en conjunto. Que el próximo venga con nuevas historias, perspectivas y aprendizajes."
     }
   };
-  var eKey = String(q.get("e") || "").toLowerCase();
+  // También por ruta: /miranda-a y /miranda-b (rewrites en vercel.json)
+  var ruta = location.pathname.toLowerCase().match(/^\/([a-z]+)-([ab])\/?$/) || [];
+  var eKey = ruta[1] || String(q.get("e") || "").toLowerCase();
   var co = Object.prototype.hasOwnProperty.call(EMPRESAS, eKey) ? EMPRESAS[eKey] : null;
   if (co) {
-    var opB = q.get("v") === "b";
+    var opB = (ruta[2] || q.get("v")) === "b";
     var persona = de && de.toLowerCase() !== co.nombre.toLowerCase() ? de : ""; // p. ej. quien firma dentro de la empresa
     body.classList.add("empresa", opB ? "op-b" : "op-a");
     if (!msg) $("noteMsg").textContent = co.msg;
