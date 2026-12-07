@@ -126,7 +126,8 @@
 
   /* Regalo de empresa (?e=clave).
      Opción A (por omisión): logo blanco bajo el titular y en tinta en la nota.
-     Opción B (&v=b): alianza «Empresa × Whitepaper», los dos logos siempre en blanco sobre verde pino. */
+     Opción B (&v=b): alianza «Empresa × Whitepaper», los dos logos en blanco sobre el fondo.
+     La gift card es la de siempre y la nota la firma solo la empresa, en texto. */
   .from-co { margin: clamp(20px, 3.2vh, 30px) 0 0; display: flex; flex-direction: column; align-items: center; gap: 14px; }
   .from-co[hidden] { display: none; }
   .from-co span { font: italic 400 clamp(1.05rem, .4vw + 1rem, 1.25rem)/1 var(--body); color: rgba(244,241,234,.75); }
@@ -145,17 +146,6 @@
   body.op-b .intro { margin-top: clamp(26px, 4.4vh, 48px); }
   body.op-b .intro .lock { --lw: min(88vw, 440px); margin-bottom: clamp(30px, 4.6vh, 46px); }
   body.op-b .stage-wrap { padding-top: clamp(40px, 5.5vh, 80px); }
-  body.op-b .card {
-    grid-template-columns: 1fr; padding: 5cqw;
-    background-color: #2d3b34;
-    background-image: var(--grain-soft), radial-gradient(120% 110% at 50% 35%, rgba(255,255,255,.05), transparent 60%, rgba(0,0,0,.14) 100%);
-  }
-  body.op-b .card::after { content: ""; position: absolute; inset: 2.6cqw; border: 1px solid rgba(244,241,234,.26); border-radius: 1px; }
-  body.op-b .card .illus, body.op-b .card .brand { display: none; }
-  body.op-b .card .txt { color: var(--chalk); }
-  body.op-b .card .lock { --lw: 79cqw; margin-bottom: 7.4cqw; }
-  body.op-b .card .phrase { font-size: 6.8cqw; line-height: 1.14; margin-bottom: 6cqw; }
-  body.op-b .card .kind { color: rgba(244,241,234,.78); }
   body.op-b .note .sign img { display: none; }
   .activate .lock { --lw: min(84vw, 400px); }
   body.op-b .activate .lock { margin-top: clamp(52px, 7vw, 76px); }
@@ -547,7 +537,6 @@
         <div class="illus"><img src="assets/regalo/ilustracion-pino.png" alt="" width="678" height="848" /></div>
         <div class="txt" aria-hidden="true">
           <p class="brand">WHITEPAPER</p>
-          <div class="lock"><img class="l-co" alt="" /><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="assets/regalo/logo-whitepaper-alpha.png" alt="" /></div>
           <p class="phrase"><span>Por un año</span><span>de nuevas historias,</span><span>perspectivas y</span><span>aprendizajes</span></p>
           <p class="kind">Suscripción anual a Whitepaper<b>GIFT CARD</b></p>
         </div>
@@ -787,10 +776,7 @@
       document.querySelector(".topbar .edition").textContent = "Navidad 2026";
       $("fromLine").textContent = "En alianza, por un año de nuevas historias."; $("fromLine").hidden = false;
       $("envStamp").innerHTML = ""; $("envStamp").append(co.nombre, document.createElement("br"), "× Whitepaper");
-      document.querySelector(".card .phrase").innerHTML = "<span>Por un año de nuevas historias,</span><span>perspectivas y aprendizajes</span>";
-      $("card").setAttribute("aria-label", "Gift card de " + alianza + ": Por un año de nuevas historias, perspectivas y aprendizajes. Suscripción anual a Whitepaper.");
-      if (!msg) $("noteMsg").textContent = co.nombre + " y Whitepaper se unen para regalarte un año de nuevas historias, perspectivas y aprendizajes.";
-      $("noteFrom").textContent = alianza;
+      $("noteFrom").textContent = persona ? persona + ", " + co.nombre : co.nombre;
       $("footLine").textContent = "Un regalo en colaboración con " + co.nombre + ".";
       document.title = (para ? para + ", tienes un regalo" : "Tienes un regalo") + " · " + alianza;
     } else {
