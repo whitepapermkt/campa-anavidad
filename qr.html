@@ -87,14 +87,14 @@
   <div class="head">
     <p class="eyebrow">Regalos con QR</p>
     <h1>Un QR, <em>con su nombre.</em></h1>
-    <p>Escribe los nombres, uno por renglón. Cada QR abre el regalo con ese nombre; la persona deja su correo, acepta recibir Whitepaper y te llega un aviso para darle acceso.</p>
+    <p>Escribe el nombre y el correo de cada persona. Cada QR abre el regalo con su nombre; solo con el correo que dio el cliente puede aceptar recibir Whitepaper, y te llega un aviso para darle acceso.</p>
   </div>
 
   <form id="f" autocomplete="off" novalidate>
     <div class="field">
-      <label for="nombres">Nombres <span class="opt">Nombre y apellido, uno por renglón</span></label>
-      <textarea id="nombres" placeholder="Ana Paula Fernández&#10;Carlos Martínez&#10;…"></textarea>
-      <p class="hint" id="nHint">Máximo 40 caracteres por nombre.</p>
+      <label for="nombres">Personas <span class="opt">Nombre y correo, una por renglón</span></label>
+      <textarea id="nombres" placeholder="Ana Paula Fernández, ana@empresa.com&#10;Carlos Martínez, carlos@empresa.com&#10;…"></textarea>
+      <p class="hint" id="nHint">Puedes pegar dos columnas de Excel (nombre y correo). Solo ese correo podrá activar el regalo.</p>
     </div>
     <div class="row">
       <div class="field">
@@ -198,7 +198,7 @@
     items.filter(function (i) { return filtro === "todos" || (filtro === "si") === !!i.optin; }).forEach(function (it) {
       var li = document.createElement("li"), cv = document.createElement("canvas"), b = document.createElement("button");
       pintar(cv, it.url, 288); li.appendChild(cv);
-      [["nm", it.nombre], ["ln", it.url], ["st" + (it.optin ? " si" : ""), it.optin ? "Opt in · " + it.optin.correo + " · " + fecha(it.optin.fecha) : "Pendiente"]].forEach(function (x) {
+      [["nm", it.nombre], ["ln", (it.correo ? it.correo + " · " : "Sin correo asignado · ") + it.url], ["st" + (it.optin ? " si" : ""), it.optin ? "Opt in · " + it.optin.correo + " · " + fecha(it.optin.fecha) : "Pendiente"]].forEach(function (x) {
         var d = document.createElement("div"); d.className = x[0]; d.textContent = x[1]; li.appendChild(d);
       });
       b.type = "button"; b.className = "btn btn-ghost btn-small"; b.textContent = "Descargar QR";
@@ -215,23 +215,34 @@
   });
 
   // ---- Generar
+  var RE_CORREO = /[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}/i;
+  function renglones() {
+    return $("nombres").value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var m = l.match(RE_CORREO), correo = m ? m[0].toLowerCase() : "";
+      var nombre = (m ? l.replace(m[0], " ") : l).replace(/[<>\t,;]+/g, " ").replace(/\s+/g, " ").trim();
+      return { nombre: nombre, correo: correo, linea: l };
+    });
+  }
   $("nombres").addEventListener("input", function () {
-    var ns = $("nombres").value.split("\n").map(function (n) { return n.replace(/\s+/g, " ").trim().toLowerCase(); }).filter(Boolean);
-    var largos = ns.filter(function (n) { return n.length > 40; }).length;
-    var ya = {}, repetidos = ns.filter(function (n) { var r2 = ya[n]; ya[n] = 1; return r2; }).length;
-    items.forEach(function (i) { if (ya[i.nombre.toLowerCase()]) repetidos++; });
-    var t = [];
+    var rs = renglones(), t = [];
+    var sinCorreo = rs.filter(function (r2) { return !r2.correo; }).length, sinNombre = rs.filter(function (r2) { return r2.correo && !r2.nombre; }).length;
+    var largos = rs.filter(function (r2) { return r2.nombre.length > 40; }).length;
+    var ya = {}, repetidos = rs.filter(function (r2) { var k = r2.correo || r2.nombre.toLowerCase(), v = ya[k]; ya[k] = 1; return v; }).length;
+    items.forEach(function (i) { if (i.correo && ya[i.correo]) repetidos++; });
+    if (sinCorreo) t.push(sinCorreo + (sinCorreo === 1 ? " renglón no tiene" : " renglones no tienen") + " correo");
+    if (sinNombre) t.push(sinNombre + (sinNombre === 1 ? " renglón no tiene" : " renglones no tienen") + " nombre");
     if (largos) t.push(largos + (largos === 1 ? " nombre pasa" : " nombres pasan") + " de 40 caracteres y se va a recortar");
-    if (repetidos) t.push("hay nombres repetidos o que ya tienen QR: se crea uno nuevo para cada renglón");
-    $("nHint").textContent = t.length ? t.join("; ") + "." : "Máximo 40 caracteres por nombre.";
+    if (repetidos) t.push("hay correos repetidos o que ya tienen QR: se crea uno nuevo para cada renglón");
+    $("nHint").textContent = t.length ? t.join("; ") + "." : (rs.length ? rs.length + (rs.length === 1 ? " persona lista." : " personas listas.") : "Puedes pegar dos columnas de Excel (nombre y correo). Solo ese correo podrá activar el regalo.");
     $("nHint").classList.toggle("err", t.length > 0);
   });
   $("f").addEventListener("submit", function (e) {
     e.preventDefault();
     var clave = $("clave").value.trim(), aviso = $("aviso").value.trim();
-    var nombres = $("nombres").value.split("\n").map(function (n) { return n.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+    var nombres = renglones();
     if (!clave) { status("Escribe la clave del equipo.", true); $("clave").focus(); return; }
-    if (!nombres.length) { status("Escribe al menos un nombre.", true); $("nombres").focus(); return; }
+    if (!nombres.length) { status("Escribe al menos una persona.", true); $("nombres").focus(); return; }
+    if (nombres.some(function (r2) { return !r2.correo || !r2.nombre; })) { status("Cada renglón necesita nombre y correo.", true); $("nombres").focus(); return; }
     if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(aviso)) { status("Escribe el correo al que llegan los avisos.", true); $("aviso").focus(); return; }
     var hechos = 0, fallas = [];
     $("gen").disabled = true;
@@ -240,13 +251,13 @@
       var cola = nombres.slice();
       function trabajador() {
         var n = cola.shift(); if (n === undefined) return Promise.resolve();
-        return api({ clave: clave, p: n, d: $("de").value.trim(), m: $("msg").value.trim(), o: 1 })
+        return api({ clave: clave, p: n.nombre, c: n.correo, d: $("de").value.trim(), m: $("msg").value.trim(), o: 1 })
           .then(function () { hechos++; }, function () { fallas.push(n); })
           .then(function () { status("Generando " + (hechos + fallas.length) + " de " + nombres.length + "…"); return trabajador(); });
       }
       return Promise.all([trabajador(), trabajador(), trabajador()]);
     }).then(function () {
-      if (fallas.length) { $("nombres").value = fallas.join("\n"); status(hechos + " listos. No se pudieron crear " + fallas.length + "; quedaron en la caja para intentarlo otra vez.", true); }
+      if (fallas.length) { $("nombres").value = fallas.map(function (f2) { return f2.linea; }).join("\n"); status(hechos + " listos. No se pudieron crear " + fallas.length + "; quedaron en la caja para intentarlo otra vez.", true); }
       else { $("nombres").value = ""; status(hechos + (hechos === 1 ? " QR listo." : " QRs listos.")); }
       return cargar();
     }, function (e2) { status(e2.message, true); })
@@ -270,8 +281,8 @@
   });
   $("csv").addEventListener("click", function () {
     var c = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
-    var filas = [["Nombre", "Enlace del QR", "Opt in", "Correo", "Fecha del opt in (hora del centro)"]].concat(items.map(function (i) {
-      return [i.nombre, i.url, i.optin ? "Sí" : "No", i.optin ? i.optin.correo : "", i.optin ? fecha(i.optin.fecha) : ""];
+    var filas = [["Nombre", "Correo del cliente", "Enlace del QR", "Opt in", "Correo del opt in", "Fecha del opt in (hora del centro)"]].concat(items.map(function (i) {
+      return [i.nombre, i.correo || "", i.url, i.optin ? "Sí" : "No", i.optin ? i.optin.correo : "", i.optin ? fecha(i.optin.fecha) : ""];
     }));
     bajar(new Blob(["﻿" + filas.map(function (f) { return f.map(c).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }), "regalos-qr-opt-in.csv");
   });

@@ -1,5 +1,6 @@
 // POST /api/crear  → guarda los datos de una tarjeta y devuelve un código corto.
-// Cuerpo JSON: { clave, p, d, m, a, o }  (para, de, mensaje, enlace de activación, o=1: regalo con QR y opt in, ver api/optin.js)
+// Cuerpo JSON: { clave, p, d, m, a, o }  (para, de, mensaje, enlace de activación, o=1: regalo con QR y opt in, ver api/optin.js;
+// c: correo que dio el cliente para esa persona; solo ese correo puede hacer opt in. Nunca va en el enlace)
 // Requiere la variable de entorno CLAVE_EQUIPO para que solo el equipo pueda crear links.
 const crypto = require("crypto");
 const { redis } = require("./_redis");
@@ -39,6 +40,12 @@ module.exports = async (req, res) => {
   const datos = { p: limpio(body.p, 40), d: limpio(body.d, 40), m: limpio(body.m, 280) };
   if (body.a && activacionValida(body.a)) datos.a = String(body.a).slice(0, 500);
   if (body.o) datos.o = 1;
+  if (body.o && body.c) {
+    const correo = String(body.c).trim().toLowerCase();
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/.test(correo) || correo.length > 200)
+      return res.status(400).json({ error: "Revisa el correo de " + (datos.p || "esta persona") + "." });
+    datos.c = correo;
+  }
   if (!datos.p) return res.status(400).json({ error: "Falta el nombre de quien recibe." });
 
   try {

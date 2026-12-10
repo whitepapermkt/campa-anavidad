@@ -15,8 +15,9 @@ En `/crear` el equipo escribe para quién es, de quién y el mensaje, y obtiene 
 
 ## Regalos con QR y opt in
 
-`/qr` (con la clave del equipo): se pegan nombres, uno por renglón, y se crea un enlace corto con `o=1` para cada persona, con su QR (ZIP con PNG con nombre y SVG para imprenta, y CSV).
+`/qr` (con la clave del equipo): se pega nombre y correo de cada persona, uno por renglón (sirven dos columnas copiadas de Excel, o separados por coma o punto y coma), y se crea un enlace corto con `o=1` para cada persona, con su QR (ZIP con PNG con nombre y SVG para imprenta, y CSV).
 Al abrir su QR, la persona ve la landing original con su nombre y, en lugar del botón de activar, un formulario: correo + casilla "Acepto recibir Whitepaper en este correo".
+Solo se acepta el correo que dio el cliente para esa persona (sin importar mayúsculas). El correo se guarda en Redis con el código, no viaja en el enlace y la página no lo muestra; si escriben otro, se les pide usar su correo de `@dominio`. Después de 10 correos equivocados, ese QR responde "Demasiados intentos" durante 24 horas a cualquier otro correo; el correcto sigue funcionando. Los QRs creados antes de este cambio, sin correo, aceptan cualquier correo.
 `api/optin.js` guarda el opt in en Redis (`optin:<código>`, con fecha y el texto aceptado) y manda un aviso al correo que se configura en `/qr` (se guarda en Redis, no en el código). El equipo da el acceso en Substack.
 `/qr` muestra quién ya aceptó y quién falta.
 

@@ -1,5 +1,6 @@
 // /api/optin → regalos con QR: cada QR es un enlace corto con el nombre de la persona (creado en /qr con o=1).
 // La persona abre su regalo, deja su correo y acepta; al equipo le llega un aviso para darle acceso en Substack.
+// Si el cliente dio el correo de la persona (campo c del regalo), solo ese correo se acepta.
 //
 // GET  ?g=<codigo>                         → { nombre, hecho, correo (oculto en parte) }
 // POST { g, correo, acepto: true }          → guarda el opt in y manda el aviso
@@ -12,6 +13,7 @@ const { redis } = require("./_redis");
 
 const TEXTO_ACEPTO = "Acepto recibir Whitepaper en este correo.";
 const MAX_CAMBIOS = 3; // veces que la misma persona puede volver a mandar su correo
+const MAX_INTENTOS = 10; // correos que no coinciden, por regalo y por día
 const VIGENCIA = 60 * 60 * 24 * 400;
 const correoOk = (c) => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(c) && c.length <= 200;
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
@@ -95,7 +97,7 @@ module.exports = async (req, res) => {
         const optins = await redis(["MGET", ...codigos.map((c) => "optin:" + c)]);
         const items = codigos.map((c, i) => {
           const d = datos[i] ? JSON.parse(datos[i]) : null, o = optins[i] ? JSON.parse(optins[i]) : null;
-          return d && { codigo: c, nombre: d.p, url: `https://${host}/${c}`, creado: new Date(creados[c]).toISOString(),
+          return d && { codigo: c, nombre: d.p, correo: d.c || "", url: `https://${host}/${c}`, creado: new Date(creados[c]).toISOString(),
                         optin: o ? { correo: o.correo, fecha: o.fecha } : null };
         }).filter(Boolean);
         return res.status(200).json({ aviso, items });
@@ -110,6 +112,12 @@ module.exports = async (req, res) => {
     const correo = String(body.correo || "").trim().toLowerCase();
     if (!correoOk(correo)) return res.status(400).json({ error: "Revisa tu correo." });
     if (body.acepto !== true) return res.status(400).json({ error: "Marca la casilla para aceptar." });
+    if (d.c && correo !== d.c) {
+      const n = await redis(["INCR", "optin:intentos:" + c]);
+      if (n === 1) await redis(["EXPIRE", "optin:intentos:" + c, "86400"]);
+      if (n > MAX_INTENTOS) return res.status(429).json({ error: "Demasiados intentos. Vuelve a intentarlo mañana o pídele ayuda a quien te regaló Whitepaper." });
+      return res.status(403).json({ error: "Ese no es el correo que tenemos para ti. Usa tu correo de @" + d.c.split("@")[1] + "." });
+    }
 
     const prev = await redis(["GET", "optin:" + c]);
     const antes = prev ? JSON.parse(prev) : null;
