@@ -375,6 +375,27 @@
   .ready span:first-child { margin-bottom: 4px; }
   .ready strong { color: var(--chalk); font-weight: 500; }
 
+  /* Regalo con QR (o=1): la persona deja su correo y acepta; el equipo le da acceso */
+  .optin, .optin-ok { text-align: left; margin: 4px 0 0; }
+  .optin[hidden], .optin-ok[hidden] { display: none; }
+  body.optin .after .activate-link { display: none; }
+  .optin label.lbl { display: block; font: 600 .7rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: rgba(244,241,234,.6); margin: 0 0 8px; }
+  .optin input[type=email] {
+    width: 100%; border: 0; border-bottom: 1px solid rgba(244,241,234,.35); border-radius: 0; background: transparent; outline: none;
+    padding: 6px 0 10px; font: 400 1.35rem/1.3 var(--serif); color: var(--chalk);
+  }
+  .optin input[type=email]::placeholder { color: rgba(244,241,234,.35); }
+  .optin input[type=email]:focus { border-bottom: 2px solid var(--red); padding-bottom: 9px; }
+  .optin .check { display: flex; gap: 12px; align-items: flex-start; margin: 20px 0 22px; cursor: pointer; font: 400 1rem/1.45 var(--body); color: rgba(244,241,234,.85); }
+  .optin .check input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--red); cursor: pointer; }
+  .optin .err { min-height: 1.2em; margin: 10px 0 0; font: 500 .82rem/1.4 var(--ui); color: #ff6b6e; text-align: center; }
+  .optin .btn[disabled] { opacity: .6; cursor: wait; }
+  .optin .fine, .optin-ok .fine { margin: 12px 0 0; font: 400 .8rem/1.5 var(--ui); color: rgba(244,241,234,.55); text-align: center; }
+  .optin-ok { text-align: center; padding: 26px 22px; border: 1px solid rgba(244,241,234,.2); border-radius: 3px; }
+  .optin-ok h3 { font: 400 2rem/1.05 var(--serif); margin: 0 0 10px; color: var(--chalk); }
+  .optin-ok p { margin: 0; font: 400 1.02rem/1.6 var(--body); color: rgba(244,241,234,.8); }
+  .optin-ok strong { color: var(--chalk); font-weight: 500; }
+
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 10px;
     min-height: 54px; padding: 0 28px; border-radius: 3px; border: 0;
@@ -575,6 +596,19 @@
 
       <p class="ready"><span>Tu <strong>suscripción anual a Whitepaper</strong> ya está lista.</span><span>Un año completo de historias, análisis</span><span>y conversaciones sobre los negocios en México.</span></p>
       <a class="btn btn-red btn-block activate-link" data-evt="activate_click" data-pos="hero" href="https://www.whitepaper.mx">Activar mi suscripción</a>
+      <form class="optin" id="optin" hidden novalidate>
+        <label class="lbl" for="oCorreo">Tu correo para activarla</label>
+        <input id="oCorreo" type="email" inputmode="email" autocomplete="email" placeholder="nombre@empresa.com" />
+        <label class="check"><input type="checkbox" id="oAcepto" /><span>Acepto recibir Whitepaper en este correo.</span></label>
+        <button class="btn btn-red btn-block" id="oEnviar" type="submit" data-evt="optin_submit">Activar mi suscripción</button>
+        <p class="err" id="oErr" role="alert"></p>
+        <p class="fine">Activamos tu acceso y te llega la bienvenida de Whitepaper a este correo.</p>
+      </form>
+      <div class="optin-ok" id="optinOk" hidden aria-live="polite">
+        <h3 id="okTitulo">Listo.</h3>
+        <p>Recibimos tu correo <strong id="okCorreo"></strong>. En cuanto activemos tu suscripción te llega la bienvenida de Whitepaper.</p>
+        <p class="fine">Revisa también Promociones o Spam.</p>
+      </div>
       <a class="see-more" href="#incluye">Descubre todo lo que incluye <span class="arrow">↓</span></a>
     </div>
   </div>
@@ -785,6 +819,50 @@
       $("noteFrom").textContent = persona;
       $("noteSign").src = co.logo; $("noteSign").alt = co.nombre;
     }
+  }
+
+  /* ---- Regalo con QR: opt in (o=1 y el código del regalo en g) ---- */
+  var gid = clean(get("g", "gift_id"), 64).toLowerCase();
+  var OPTIN = q.get("o") === "1" && /^[2-9a-z]{6}$/.test(gid);
+  if (OPTIN) {
+    body.classList.add("optin");
+    $("optin").hidden = false;
+    var pasos = document.querySelectorAll(".steps li");
+    [["Deja tu correo", "Escríbelo al abrir tu regalo y confirma que quieres recibir Whitepaper."],
+     ["Activamos tu acceso", "Nuestro equipo da de alta tu suscripción anual."],
+     ["Revisa tu correo", "Te llega la bienvenida de Whitepaper. Revisa también Promociones o Spam."]].forEach(function (t, i) {
+      if (pasos[i]) pasos[i].innerHTML = "<div><b></b><span></span></div>", pasos[i].querySelector("b").textContent = t[0], pasos[i].querySelector("span").textContent = t[1];
+    });
+    var bajo = document.querySelector("#activar .activate-link");
+    bajo.href = "#optin"; bajo.textContent = "Dejar mi correo";
+    bajo.addEventListener("click", function (e) {
+      e.preventDefault(); if (!body.classList.contains("revealed")) finish();
+      setTimeout(function () { $("optin").hidden ? $("optinOk").scrollIntoView({ behavior: "smooth", block: "center" }) : ($("optin").scrollIntoView({ behavior: "smooth", block: "center" }), $("oCorreo").focus({ preventScroll: true })); }, 60);
+    });
+    var listo = function (correo) {
+      $("okTitulo").textContent = "Listo" + (para ? ", " + para.split(" ")[0] : "") + ".";
+      $("okCorreo").textContent = correo;
+      $("optin").hidden = true; $("optinOk").hidden = false;
+    };
+    fetch("/api/optin?g=" + gid).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j && j.hecho) listo(j.correo);
+    }, function () {});
+    $("optin").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var correo = $("oCorreo").value.trim(), err = $("oErr");
+      err.textContent = "";
+      if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(correo)) { err.textContent = "Revisa tu correo."; $("oCorreo").focus(); return; }
+      if (!$("oAcepto").checked) { err.textContent = "Marca la casilla para activar tu suscripción."; return; }
+      $("oEnviar").disabled = true; $("oEnviar").textContent = "Enviando…";
+      fetch("/api/optin", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ g: gid, correo: correo, acepto: true }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.j.error || "No se pudo enviar. Intenta de nuevo.");
+          track("optin_ok"); listo(correo.toLowerCase());
+        })
+        .catch(function (e2) { err.textContent = e2.message === "Failed to fetch" ? "Sin conexión. Intenta de nuevo." : e2.message; })
+        .then(function () { $("oEnviar").disabled = false; $("oEnviar").textContent = "Activar mi suscripción"; });
+    });
   }
 
   // Enlace de activación: solo dominios de Whitepaper o Substack

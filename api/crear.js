@@ -1,5 +1,5 @@
 // POST /api/crear  → guarda los datos de una tarjeta y devuelve un código corto.
-// Cuerpo JSON: { clave, p, d, m, a }  (para, de, mensaje, enlace de activación)
+// Cuerpo JSON: { clave, p, d, m, a, o }  (para, de, mensaje, enlace de activación, o=1: regalo con QR y opt in, ver api/optin.js)
 // Requiere la variable de entorno CLAVE_EQUIPO para que solo el equipo pueda crear links.
 const crypto = require("crypto");
 const { redis } = require("./_redis");
@@ -38,6 +38,7 @@ module.exports = async (req, res) => {
 
   const datos = { p: limpio(body.p, 40), d: limpio(body.d, 40), m: limpio(body.m, 280) };
   if (body.a && activacionValida(body.a)) datos.a = String(body.a).slice(0, 500);
+  if (body.o) datos.o = 1;
   if (!datos.p) return res.status(400).json({ error: "Falta el nombre de quien recibe." });
 
   try {
@@ -45,6 +46,7 @@ module.exports = async (req, res) => {
       const c = codigo();
       const ok = await redis(["SET", "g:" + c, JSON.stringify(datos), "NX", "EX", String(VIGENCIA)]);
       if (ok === "OK") {
+        if (datos.o) await redis(["ZADD", "qr", String(Date.now()), c]);
         const host = req.headers["x-forwarded-host"] || req.headers.host;
         return res.status(200).json({ codigo: c, url: `https://${host}/${c}` });
       }

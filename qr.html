@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>QRs de regalo · Whitepaper</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#1b231f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<style>
+  :root {
+    --paper: #faf9f7; --ink: #141414; --red: #FF383C; --pine: #1b231f; --graphite: #6b6762; --chalk: #f4f1ea;
+    --serif: "Instrument Serif", Georgia, serif; --body: "Spectral", Georgia, serif;
+    --ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--chalk); font-family: var(--body); -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 70% at 50% 20%, #26322c 0%, var(--pine) 60%, #141a17 100%) fixed;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 64px; }
+  @media (min-width: 720px) { .wrap { padding-left: 40px; padding-right: 40px; } }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid rgba(244,241,234,.16); }
+  .wordmark { font: 500 .78rem/1 var(--ui); letter-spacing: .32em; color: var(--chalk); text-decoration: none; }
+  .topbar a.nav { font: 500 .75rem/1 var(--ui); color: rgba(244,241,234,.7); }
+  .head { text-align: center; margin: clamp(36px, 6vh, 64px) auto 36px; max-width: 640px; }
+  .eyebrow { font: 600 .75rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin: 0 0 14px; }
+  h1 { font: 400 clamp(2.5rem, 6vw + .5rem, 4.3rem)/.98 var(--serif); letter-spacing: -.015em; margin: 0; }
+  h1 em { font-style: italic; }
+  .head p:not(.eyebrow) { margin: 16px auto 0; font-size: 1.08rem; line-height: 1.55; color: rgba(244,241,234,.75); max-width: 50ch; }
+
+  form { background: var(--paper); color: var(--ink); border-radius: 3px; padding: clamp(22px, 4vw, 36px); box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); max-width: 760px; margin: 0 auto; }
+  .row { display: grid; gap: 0 28px; }
+  @media (min-width: 720px) { .row { grid-template-columns: 1fr 1fr; } }
+  .field { margin-bottom: 22px; }
+  label { display: flex; justify-content: space-between; gap: 12px; font: 600 .72rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); margin-bottom: 8px; }
+  label .opt { font-weight: 500; letter-spacing: .04em; text-transform: none; }
+  input, textarea { width: 100%; border: 0; border-bottom: 1px solid rgba(20,20,20,.25); background: transparent; border-radius: 0; padding: 8px 0 10px; font: 400 1.05rem/1.4 var(--ui); color: var(--ink); outline: none; }
+  textarea#nombres { font: 400 1.3rem/1.45 var(--serif); min-height: 170px; resize: vertical; }
+  input:focus, textarea:focus { border-bottom: 2px solid var(--red); padding-bottom: 9px; }
+  input::placeholder, textarea::placeholder { color: #a9a49d; }
+  .hint { font: 400 .8rem/1.45 var(--ui); color: var(--graphite); margin: 6px 0 0; }
+  .hint.err { color: var(--red); }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 20px;
+    border-radius: 3px; border: 0; cursor: pointer; text-decoration: none; font: 600 .76rem/1 var(--ui); letter-spacing: .1em; text-transform: uppercase;
+  }
+  .btn[disabled] { opacity: .5; cursor: wait; }
+  .btn-red { background: var(--red); color: #fff; width: 100%; }
+  .btn-chalk { background: var(--chalk); color: var(--ink); }
+  .btn-ghost { background: transparent; color: var(--chalk); border: 1px solid rgba(244,241,234,.3); }
+  .btn-small { min-height: 36px; padding: 0 12px; font-size: .64rem; }
+  .status { text-align: center; font: 500 .85rem/1.4 var(--ui); margin: 14px 0 0; color: var(--graphite); min-height: 1.2em; }
+
+  .list { margin-top: 56px; }
+  .list[hidden] { display: none; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid rgba(244,241,234,.16); }
+  .bar h2 { font: 400 2rem/1 var(--serif); margin: 0; }
+  .bar .count { font: 500 .8rem/1.4 var(--ui); color: rgba(244,241,234,.6); margin-top: 6px; }
+  .bar .acts { display: flex; flex-wrap: wrap; gap: 10px; }
+  .filters { display: flex; gap: 6px; margin: 16px 0 4px; }
+  .filters button { border: 1px solid rgba(244,241,234,.22); background: transparent; color: rgba(244,241,234,.7); border-radius: 99px; padding: 7px 14px; font: 500 .75rem/1 var(--ui); cursor: pointer; }
+  .filters button[aria-pressed="true"] { background: var(--chalk); color: var(--ink); border-color: var(--chalk); }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 72px 1fr auto; gap: 4px 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid rgba(244,241,234,.1); }
+  li canvas { grid-row: 1 / span 3; width: 72px; height: 72px; background: #fff; border-radius: 2px; }
+  li .nm { font: 400 1.35rem/1.15 var(--serif); }
+  li .ln { font: 400 .74rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(244,241,234,.55); overflow-wrap: anywhere; }
+  li .st { font: 500 .78rem/1.4 var(--ui); color: rgba(244,241,234,.6); overflow-wrap: anywhere; }
+  li .st.si { color: var(--chalk); }
+  li .st.si::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--red); margin-right: 8px; vertical-align: 1px; }
+  li .btn { grid-row: 1 / span 3; grid-column: 3; }
+  @media (max-width: 560px) { li { grid-template-columns: 56px 1fr; } li canvas { width: 56px; height: 56px; } li .btn { grid-row: auto; grid-column: 2; justify-self: start; margin-top: 8px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <a class="wordmark" href="./">WHITEPAPER</a>
+    <a class="nav" href="crear">Crear una tarjeta →</a>
+  </div>
+
+  <div class="head">
+    <p class="eyebrow">Regalos con QR</p>
+    <h1>Un QR, <em>con su nombre.</em></h1>
+    <p>Escribe los nombres, uno por renglón. Cada QR abre el regalo con ese nombre; la persona deja su correo, acepta recibir Whitepaper y te llega un aviso para darle acceso.</p>
+  </div>
+
+  <form id="f" autocomplete="off" novalidate>
+    <div class="field">
+      <label for="nombres">Nombres <span class="opt">Nombre y apellido, uno por renglón</span></label>
+      <textarea id="nombres" placeholder="Ana Paula Fernández&#10;Carlos Martínez&#10;…"></textarea>
+      <p class="hint" id="nHint">Máximo 40 caracteres por nombre.</p>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="de">De <span class="opt">Opcional, para todos</span></label>
+        <input id="de" maxlength="40" placeholder="Quien regala" />
+      </div>
+      <div class="field">
+        <label for="aviso">Avisos de opt in a</label>
+        <input id="aviso" type="email" inputmode="email" placeholder="tu@whitepaper.mx" />
+        <p class="hint" id="avisoHint">Aquí llega un correo cada vez que alguien acepta.</p>
+      </div>
+    </div>
+    <div class="field">
+      <label for="msg">Mensaje <span class="opt">Opcional, para todos</span></label>
+      <input id="msg" maxlength="280" placeholder="Por un año de nuevas historias, perspectivas y aprendizajes." />
+    </div>
+    <div class="field">
+      <label for="clave">Clave del equipo</label>
+      <input id="clave" type="password" autocomplete="current-password" placeholder="La misma de /crear" />
+    </div>
+    <button class="btn btn-red" id="gen" type="submit">Generar QRs</button>
+    <p class="status" id="status" role="status"></p>
+  </form>
+
+  <section class="list" id="list" hidden>
+    <div class="bar">
+      <div><h2>Personas</h2><div class="count" id="count"></div></div>
+      <div class="acts">
+        <button class="btn btn-chalk" id="zip" type="button">Descargar QRs (ZIP)</button>
+        <button class="btn btn-ghost" id="csv" type="button">Descargar lista (CSV)</button>
+      </div>
+    </div>
+    <div class="filters" role="group" aria-label="Mostrar">
+      <button type="button" data-f="todos" aria-pressed="true">Todos</button>
+      <button type="button" data-f="si" aria-pressed="false">Con opt in</button>
+      <button type="button" data-f="no" aria-pressed="false">Pendientes</button>
+    </div>
+    <ul id="ul"></ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var items = [], filtro = "todos";
+  try { $("clave").value = localStorage.getItem("wp_clave_equipo") || ""; } catch (e) {}
+
+  function api(cuerpo) {
+    return fetch("/api/" + (cuerpo.p ? "crear" : "optin"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || "Error " + r.status); return j; }); });
+  }
+  function status(t, err) { $("status").textContent = t; $("status").style.color = err ? "var(--red)" : ""; }
+  function fecha(iso) {
+    var d = new Date(new Date(iso).getTime() - 6 * 3600e3), M = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+    return d.getUTCDate() + " " + M[d.getUTCMonth()] + ", " + d.getUTCHours() + ":" + ("0" + d.getUTCMinutes()).slice(-2);
+  }
+  function archivo(n) { return n.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "qr"; }
+
+  // ---- QR
+  function matriz(url) { var qr = qrcode(0, "M"); qr.addData(url); qr.make(); return qr; }
+  function pintar(cv, url, px) {
+    var qr = matriz(url), n = qr.getModuleCount(), m = 2, s = px / (n + 2 * m), g = cv.getContext("2d");
+    cv.width = cv.height = px; g.fillStyle = "#fff"; g.fillRect(0, 0, px, px); g.fillStyle = "#141414";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) g.fillRect(Math.floor((c + m) * s), Math.floor((r + m) * s), Math.ceil(s), Math.ceil(s));
+  }
+  function png(it) { // QR de 1200 px con el nombre debajo, para identificarlo al imprimir
+    var cv = document.createElement("canvas"), q = document.createElement("canvas"), W = 1200, H = 1420;
+    pintar(q, it.url, W); cv.width = W; cv.height = H;
+    var g = cv.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.drawImage(q, 0, 0);
+    g.fillStyle = "#141414"; g.textAlign = "center"; g.font = "400 76px 'Instrument Serif', Georgia, serif";
+    g.fillText(it.nombre, W / 2, 1290, W - 120);
+    return new Promise(function (ok) { cv.toBlob(ok, "image/png"); });
+  }
+  function svg(it) { // solo el QR, vectorial, para imprenta
+    var qr = matriz(it.url), n = qr.getModuleCount(), m = 2, d = "";
+    for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) if (qr.isDark(r, c)) d += "M" + (c + m) + " " + (r + m) + "h1v1h-1z";
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + (n + 2 * m) + " " + (n + 2 * m) + '" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path fill="#141414" d="' + d + '"/></svg>';
+  }
+  function bajar(blob, nombre) {
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nombre;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  // ---- Lista
+  function cargar() {
+    var clave = $("clave").value.trim(); if (!clave) return Promise.resolve();
+    return api({ clave: clave, accion: "lista" }).then(function (j) {
+      items = j.items.slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
+      if (j.aviso && !$("aviso").value) $("aviso").value = j.aviso;
+      $("avisoHint").textContent = j.aviso ? "Los avisos llegan a " + j.aviso + "." : "Escribe a qué correo llegan los avisos.";
+      $("avisoHint").classList.toggle("err", !j.aviso);
+      dibujar();
+    }, function (e) { status(e.message, true); });
+  }
+  function dibujar() {
+    var si = items.filter(function (i) { return i.optin; }).length, ul = $("ul");
+    $("list").hidden = !items.length;
+    $("count").textContent = items.length + (items.length === 1 ? " persona" : " personas") + " · " + si + " con opt in · " + (items.length - si) + " pendientes";
+    ul.textContent = "";
+    items.filter(function (i) { return filtro === "todos" || (filtro === "si") === !!i.optin; }).forEach(function (it) {
+      var li = document.createElement("li"), cv = document.createElement("canvas"), b = document.createElement("button");
+      pintar(cv, it.url, 288); li.appendChild(cv);
+      [["nm", it.nombre], ["ln", it.url], ["st" + (it.optin ? " si" : ""), it.optin ? "Opt in · " + it.optin.correo + " · " + fecha(it.optin.fecha) : "Pendiente"]].forEach(function (x) {
+        var d = document.createElement("div"); d.className = x[0]; d.textContent = x[1]; li.appendChild(d);
+      });
+      b.type = "button"; b.className = "btn btn-ghost btn-small"; b.textContent = "Descargar QR";
+      b.addEventListener("click", function () { png(it).then(function (bl) { bajar(bl, archivo(it.nombre) + ".png"); }); });
+      li.appendChild(b); ul.appendChild(li);
+    });
+  }
+  document.querySelectorAll(".filters button").forEach(function (b) {
+    b.addEventListener("click", function () {
+      filtro = b.getAttribute("data-f");
+      document.querySelectorAll(".filters button").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      dibujar();
+    });
+  });
+
+  // ---- Generar
+  $("nombres").addEventListener("input", function () {
+    var ns = $("nombres").value.split("\n").map(function (n) { return n.replace(/\s+/g, " ").trim().toLowerCase(); }).filter(Boolean);
+    var largos = ns.filter(function (n) { return n.length > 40; }).length;
+    var ya = {}, repetidos = ns.filter(function (n) { var r2 = ya[n]; ya[n] = 1; return r2; }).length;
+    items.forEach(function (i) { if (ya[i.nombre.toLowerCase()]) repetidos++; });
+    var t = [];
+    if (largos) t.push(largos + (largos === 1 ? " nombre pasa" : " nombres pasan") + " de 40 caracteres y se va a recortar");
+    if (repetidos) t.push("hay nombres repetidos o que ya tienen QR: se crea uno nuevo para cada renglón");
+    $("nHint").textContent = t.length ? t.join("; ") + "." : "Máximo 40 caracteres por nombre.";
+    $("nHint").classList.toggle("err", t.length > 0);
+  });
+  $("f").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var clave = $("clave").value.trim(), aviso = $("aviso").value.trim();
+    var nombres = $("nombres").value.split("\n").map(function (n) { return n.replace(/\s+/g, " ").trim(); }).filter(Boolean);
+    if (!clave) { status("Escribe la clave del equipo.", true); $("clave").focus(); return; }
+    if (!nombres.length) { status("Escribe al menos un nombre.", true); $("nombres").focus(); return; }
+    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(aviso)) { status("Escribe el correo al que llegan los avisos.", true); $("aviso").focus(); return; }
+    var hechos = 0, fallas = [];
+    $("gen").disabled = true;
+    api({ clave: clave, accion: "aviso", para: aviso }).then(function () {
+      try { localStorage.setItem("wp_clave_equipo", clave); } catch (e2) {}
+      var cola = nombres.slice();
+      function trabajador() {
+        var n = cola.shift(); if (n === undefined) return Promise.resolve();
+        return api({ clave: clave, p: n, d: $("de").value.trim(), m: $("msg").value.trim(), o: 1 })
+          .then(function () { hechos++; }, function () { fallas.push(n); })
+          .then(function () { status("Generando " + (hechos + fallas.length) + " de " + nombres.length + "…"); return trabajador(); });
+      }
+      return Promise.all([trabajador(), trabajador(), trabajador()]);
+    }).then(function () {
+      if (fallas.length) { $("nombres").value = fallas.join("\n"); status(hechos + " listos. No se pudieron crear " + fallas.length + "; quedaron en la caja para intentarlo otra vez.", true); }
+      else { $("nombres").value = ""; status(hechos + (hechos === 1 ? " QR listo." : " QRs listos.")); }
+      return cargar();
+    }, function (e2) { status(e2.message, true); })
+      .then(function () { $("gen").disabled = false; });
+  });
+
+  $("zip").addEventListener("click", function () {
+    var b = $("zip"), zip = new JSZip(), usados = {};
+    b.disabled = true; b.textContent = "Preparando…";
+    items.reduce(function (p, it) {
+      return p.then(function () {
+        var base = archivo(it.nombre); usados[base] = (usados[base] || 0) + 1; if (usados[base] > 1) base += "-" + usados[base];
+        zip.file("svg-para-imprenta/" + base + ".svg", svg(it));
+        return png(it).then(function (bl) { zip.file("png-con-nombre/" + base + ".png", bl); });
+      });
+    }, document.fonts.load("400 76px 'Instrument Serif'")).then(function () {
+      return zip.generateAsync({ type: "blob" });
+    }).then(function (bl) { bajar(bl, "qrs-regalo-whitepaper.zip"); })
+      .catch(function (e) { status(e.message, true); })
+      .then(function () { b.disabled = false; b.textContent = "Descargar QRs (ZIP)"; });
+  });
+  $("csv").addEventListener("click", function () {
+    var c = function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; };
+    var filas = [["Nombre", "Enlace del QR", "Opt in", "Correo", "Fecha del opt in (hora del centro)"]].concat(items.map(function (i) {
+      return [i.nombre, i.url, i.optin ? "Sí" : "No", i.optin ? i.optin.correo : "", i.optin ? fecha(i.optin.fecha) : ""];
+    }));
+    bajar(new Blob(["﻿" + filas.map(function (f) { return f.map(c).join(","); }).join("\r\n")], { type: "text/csv;charset=utf-8" }), "regalos-qr-opt-in.csv");
+  });
+
+  $("clave").addEventListener("change", cargar);
+  document.fonts.load("400 76px 'Instrument Serif'").then(cargar, cargar);
+  setInterval(function () { if (!document.hidden) cargar(); }, 60e3); // el estado se actualiza solo
+})();
+</script>
+</body>
+</html>

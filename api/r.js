@@ -11,7 +11,7 @@ module.exports = async (req, res) => {
       if (raw) {
         const datos = JSON.parse(raw);
         const q = new URLSearchParams();
-        for (const k of ["p", "d", "m", "a"]) if (datos[k]) q.set(k, datos[k]);
+        for (const k of ["p", "d", "m", "a", "o"]) if (datos[k]) q.set(k, datos[k]);
         q.set("g", c); // id del regalo para medir y para el loop de referidos
         destino = "/?" + q.toString();
       }
