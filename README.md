@@ -21,6 +21,8 @@ Solo se acepta el correo que dio el cliente para esa persona (sin importar mayú
 `api/optin.js` guarda el opt in en Redis (`optin:<código>`, con fecha y el texto aceptado) y manda un aviso a los correos que se configuran en `/qr` (hasta dos, separados por coma; se guardan en Redis, no en el código). El equipo da el acceso en Substack.
 `/qr` muestra quién ya aceptó y quién falta.
 
+En `/qr` y `/miranda-enviar` también se puede subir (o arrastrar) un Excel `.xlsx`, CSV o TSV con la lista (`assets/lista-archivo.js`). Se lee en el navegador, sin subirlo a ningún lado, y llena la caja de personas para revisarla antes de generar o enviar. La columna de correo es la que tiene más correos; el nombre sale del encabezado ("Nombre", "Nombre completo", "Apellido"…) o, si no hay encabezado, de la primera columna con texto. Las filas sin correo no se cargan y se avisa cuáles son. El `.xls` antiguo y Numbers no se leen: hay que guardarlos como `.xlsx` o CSV.
+
 ## Personalizar el enlace
 
 ```

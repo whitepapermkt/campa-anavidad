@@ -41,6 +41,13 @@
   label .opt { font-weight: 500; letter-spacing: .04em; text-transform: none; }
   input, textarea { width: 100%; border: 0; border-bottom: 1px solid rgba(20,20,20,.25); background: transparent; border-radius: 0; padding: 8px 0 10px; font: 400 1.05rem/1.4 var(--ui); color: var(--ink); outline: none; }
   textarea#nombres { font: 400 1.3rem/1.45 var(--serif); min-height: 170px; resize: vertical; }
+  textarea#nombres.drop { background: rgba(255,56,60,.05); border-bottom: 2px dashed var(--red); padding-bottom: 9px; }
+  .sube { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .sube .hint { flex: 1; }
+  .btn-archivo { flex: none; margin-top: 6px; border: 1px solid rgba(20,20,20,.28); background: transparent; color: var(--ink); border-radius: 3px; padding: 9px 14px; font: 600 .66rem/1 var(--ui); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+  .btn-archivo:hover { border-color: var(--ink); }
+  #fHint { color: var(--ink); }
+  #fHint.err { color: var(--red); }
   input:focus, textarea:focus { border-bottom: 2px solid var(--red); padding-bottom: 9px; }
   input::placeholder, textarea::placeholder { color: #a9a49d; }
   .hint { font: 400 .8rem/1.45 var(--ui); color: var(--graphite); margin: 6px 0 0; }
@@ -94,7 +101,12 @@
     <div class="field">
       <label for="nombres">Personas <span class="opt">Nombre y correo, una por renglón</span></label>
       <textarea id="nombres" placeholder="Ana Paula Fernández, ana@empresa.com&#10;Carlos Martínez, carlos@empresa.com&#10;…"></textarea>
-      <p class="hint" id="nHint">Puedes pegar dos columnas de Excel (nombre y correo). Solo ese correo podrá activar el regalo.</p>
+      <div class="sube">
+        <p class="hint" id="nHint">Pega dos columnas de Excel (nombre y correo), o sube o arrastra el archivo. Solo ese correo podrá activar el regalo.</p>
+        <button class="btn-archivo" id="subir" type="button">Subir Excel o CSV</button>
+        <input id="archivo" type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+      </div>
+      <p class="hint" id="fHint" hidden></p>
     </div>
     <div class="row">
       <div class="field">
@@ -136,11 +148,13 @@
   </section>
 </div>
 
+<script src="assets/lista-archivo.js"></script>
 <script>
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
   var items = [], filtro = "todos";
+  ListaArchivo.conectar({ caja: $("nombres"), boton: $("subir"), input: $("archivo"), aviso: $("fHint") });
   try { $("clave").value = localStorage.getItem("wp_clave_equipo") || ""; } catch (e) {}
 
   function api(cuerpo) {
@@ -249,7 +263,7 @@
     if (sinNombre) t.push(sinNombre + (sinNombre === 1 ? " renglón no tiene" : " renglones no tienen") + " nombre");
     if (largos) t.push(largos + (largos === 1 ? " nombre pasa" : " nombres pasan") + " de 40 caracteres y se va a recortar");
     if (repetidos) t.push("hay correos repetidos o que ya tienen QR: se crea uno nuevo para cada renglón");
-    $("nHint").textContent = t.length ? t.join("; ") + "." : (rs.length ? rs.length + (rs.length === 1 ? " persona lista." : " personas listas.") : "Puedes pegar dos columnas de Excel (nombre y correo). Solo ese correo podrá activar el regalo.");
+    $("nHint").textContent = t.length ? t.join("; ") + "." : (rs.length ? rs.length + (rs.length === 1 ? " persona lista." : " personas listas.") : "Pega dos columnas de Excel (nombre y correo), o sube o arrastra el archivo. Solo ese correo podrá activar el regalo.");
     $("nHint").classList.toggle("err", t.length > 0);
   });
   $("f").addEventListener("submit", function (e) {
@@ -275,7 +289,7 @@
       return Promise.all([trabajador(), trabajador(), trabajador()]);
     }).then(function () {
       if (fallas.length) { $("nombres").value = fallas.map(function (f2) { return f2.linea; }).join("\n"); status(hechos + " listos. No se pudieron crear " + fallas.length + "; quedaron en la caja para intentarlo otra vez.", true); }
-      else { $("nombres").value = ""; status(hechos + (hechos === 1 ? " QR listo." : " QRs listos.")); }
+      else { $("nombres").value = ""; $("fHint").hidden = true; status(hechos + (hechos === 1 ? " QR listo." : " QRs listos.")); }
       return cargar();
     }, function (e2) { status(e2.message, true); })
       .then(function () { $("gen").disabled = false; });

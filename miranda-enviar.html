@@ -43,6 +43,13 @@
   label .opt { font-weight: 500; letter-spacing: .04em; text-transform: none; }
   input, textarea { width: 100%; border: 0; border-bottom: 1px solid rgba(20,20,20,.25); background: transparent; border-radius: 0; padding: 8px 0 10px; font: 400 1.05rem/1.4 var(--ui); color: var(--ink); outline: none; }
   textarea#nombres { font: 400 1.3rem/1.45 var(--serif); min-height: 170px; resize: vertical; }
+  textarea#nombres.drop { background: rgba(255,56,60,.05); border-bottom: 2px dashed var(--red); padding-bottom: 9px; }
+  .sube { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+  .sube .hint { flex: 1; }
+  .btn-archivo { flex: none; margin-top: 6px; border: 1px solid rgba(20,20,20,.28); background: transparent; color: var(--ink); border-radius: 3px; padding: 9px 14px; font: 600 .66rem/1 var(--ui); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; }
+  .btn-archivo:hover { border-color: var(--ink); }
+  #fHint { color: var(--ink); }
+  #fHint.err { color: var(--red); }
   textarea#msg { font: italic 400 1.2rem/1.4 var(--serif); min-height: 76px; resize: vertical; }
   input:focus, textarea:focus { border-bottom: 2px solid var(--red); padding-bottom: 9px; }
   input::placeholder, textarea::placeholder { color: #a9a49d; }
@@ -101,14 +108,19 @@
     <div class="lock" role="img" aria-label="Miranda Partners × Whitepaper"><img class="l-co" src="assets/empresas/miranda-partners.png" alt="" /><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="assets/regalo/logo-whitepaper-alpha.png" alt="" /></div>
     <p class="eyebrow">Regalos de Miranda Partners</p>
     <h1>Un regalo, <em>con su nombre.</em></h1>
-    <p>Pega el nombre y el correo de cada persona. A cada una le llega el sobre con su nombre, y al abrirlo ve la página de Miranda Partners × Whitepaper.</p>
+    <p>Pega la lista o sube el Excel con el nombre y el correo de cada persona. A cada una le llega el sobre con su nombre, y al abrirlo ve la página de Miranda Partners × Whitepaper.</p>
   </div>
 
   <form id="f" autocomplete="off" novalidate>
     <div class="field">
       <label for="nombres">Personas <span class="opt">Nombre y correo, una por renglón</span></label>
       <textarea id="nombres" placeholder="Ana Paula Fernández, ana@empresa.com&#10;Carlos Martínez, carlos@empresa.com&#10;…"></textarea>
-      <p class="hint" id="nHint">Puedes pegar dos columnas de Excel (nombre y correo).</p>
+      <div class="sube">
+        <p class="hint" id="nHint">Pega dos columnas de Excel (nombre y correo), o sube o arrastra el archivo.</p>
+        <button class="btn-archivo" id="subir" type="button">Subir Excel o CSV</button>
+        <input id="archivo" type="file" accept=".xlsx,.csv,.tsv,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden />
+      </div>
+      <p class="hint" id="fHint" hidden></p>
     </div>
     <div class="field">
       <label for="msg">Mensaje de la nota <span class="opt">Opcional, para todos</span></label>
@@ -152,12 +164,14 @@
   </section>
 </div>
 
+<script src="assets/lista-archivo.js"></script>
 <script>
 (function () {
   "use strict";
   var EMPRESA = "miranda";
   var $ = function (id) { return document.getElementById(id); };
   var items = [], enviando = false;
+  ListaArchivo.conectar({ caja: $("nombres"), boton: $("subir"), input: $("archivo"), aviso: $("fHint") });
   try { $("clave").value = localStorage.getItem("wp_clave_equipo") || ""; } catch (e) {}
 
   function post(ruta, cuerpo) {
@@ -246,7 +260,7 @@
     if (r.omitidos.length) t.push(r.omitidos.length + (r.omitidos.length === 1 ? " ya tiene su regalo y se omite" : " ya tienen su regalo y se omiten") + " (ver la lista de abajo)");
     if (r.mandar.length > 100) t.push("son " + r.mandar.length + " correos: si Resend sigue en el plan gratis, solo salen 100 al día");
     $("nHint").textContent = t.length ? (r.mandar.length ? r.mandar.length + (r.mandar.length === 1 ? " persona lista; " : " personas listas; ") : "") + t.join("; ") + "."
-      : r.mandar.length ? r.mandar.length + (r.mandar.length === 1 ? " persona lista." : " personas listas.") : "Puedes pegar dos columnas de Excel (nombre y correo).";
+      : r.mandar.length ? r.mandar.length + (r.mandar.length === 1 ? " persona lista." : " personas listas.") : "Pega dos columnas de Excel (nombre y correo), o sube o arrastra el archivo.";
     $("nHint").classList.toggle("err", !!err || r.mandar.length > 100);
     var p = r.mandar[0] || r.todos[0], q = new URLSearchParams({ e: EMPRESA });
     if (p && p.nombre) q.set("p", p.nombre.slice(0, 40));
@@ -306,7 +320,7 @@
         $("nombres").value = fallas.map(function (f) { return f.linea; }).join("\n");
         status(hechos + " listos. No se pudieron mandar " + fallas.length + " (" + mensajeFalla + "); quedaron en la caja para intentarlo otra vez.", true);
       } else {
-        $("nombres").value = "";
+        $("nombres").value = ""; $("fHint").hidden = true;
         status((c ? "Programados " : "Enviados ") + hechos + (hechos === 1 ? " regalo" : " regalos") + (c ? " para el " + legible(c) : "") + "." +
           (omit.length ? " Se omitieron " + omit.length + " que ya tenían su regalo." : ""));
       }
