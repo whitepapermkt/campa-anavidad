@@ -1,0 +1,378 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Regalos de Miranda Partners · Whitepaper</title>
+<meta name="robots" content="noindex" />
+<meta name="theme-color" content="#1b231f" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&family=Spectral:ital,wght@0,400;1,400&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --paper: #faf9f7; --ink: #141414; --red: #FF383C; --pine: #1b231f; --graphite: #6b6762; --chalk: #f4f1ea;
+    --serif: "Instrument Serif", Georgia, serif; --body: "Spectral", Georgia, serif;
+    --ui: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh; color: var(--chalk); font-family: var(--body); -webkit-font-smoothing: antialiased;
+    background: radial-gradient(120% 70% at 50% 20%, #26322c 0%, var(--pine) 60%, #141a17 100%) fixed;
+  }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 16px 64px; }
+  @media (min-width: 720px) { .wrap { padding-left: 40px; padding-right: 40px; } }
+  .topbar { display: flex; justify-content: space-between; align-items: center; padding-bottom: 14px; border-bottom: 1px solid rgba(244,241,234,.16); }
+  .topbar .edition { font: 400 .7rem/1 var(--ui); letter-spacing: .12em; text-transform: uppercase; color: rgba(244,241,234,.55); }
+  .topbar a.nav { font: 500 .75rem/1 var(--ui); color: rgba(244,241,234,.7); }
+  .head { text-align: center; margin: clamp(36px, 6vh, 64px) auto 36px; max-width: 640px; }
+  .lock { display: flex; align-items: center; justify-content: center; gap: 18px; width: min(80vw, 360px); margin: 0 auto 34px; }
+  .lock .l-co { width: 41%; height: auto; }
+  .lock .l-wp { width: 43%; height: auto; filter: brightness(0) invert(1); }
+  .lock svg { width: 5%; flex: none; display: block; }
+  .eyebrow { font: 600 .75rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--red); margin: 0 0 14px; }
+  h1 { font: 400 clamp(2.5rem, 6vw + .5rem, 4.3rem)/.98 var(--serif); letter-spacing: -.015em; margin: 0; }
+  h1 em { font-style: italic; }
+  .head p:not(.eyebrow) { margin: 16px auto 0; font-size: 1.08rem; line-height: 1.55; color: rgba(244,241,234,.75); max-width: 50ch; }
+
+  form { background: var(--paper); color: var(--ink); border-radius: 3px; padding: clamp(22px, 4vw, 36px); box-shadow: 0 30px 60px -30px rgba(0,0,0,.7); max-width: 760px; margin: 0 auto; }
+  .row { display: grid; gap: 0 28px; }
+  @media (min-width: 720px) { .row { grid-template-columns: 1fr 1fr; } }
+  .field { margin-bottom: 22px; }
+  label { display: flex; justify-content: space-between; gap: 12px; font: 600 .72rem/1 var(--ui); letter-spacing: .14em; text-transform: uppercase; color: var(--graphite); margin-bottom: 8px; }
+  label .opt { font-weight: 500; letter-spacing: .04em; text-transform: none; }
+  input, textarea { width: 100%; border: 0; border-bottom: 1px solid rgba(20,20,20,.25); background: transparent; border-radius: 0; padding: 8px 0 10px; font: 400 1.05rem/1.4 var(--ui); color: var(--ink); outline: none; }
+  textarea#nombres { font: 400 1.3rem/1.45 var(--serif); min-height: 170px; resize: vertical; }
+  textarea#msg { font: italic 400 1.2rem/1.4 var(--serif); min-height: 76px; resize: vertical; }
+  input:focus, textarea:focus { border-bottom: 2px solid var(--red); padding-bottom: 9px; }
+  input::placeholder, textarea::placeholder { color: #a9a49d; }
+  .hint { font: 400 .8rem/1.45 var(--ui); color: var(--graphite); margin: 6px 0 0; }
+  .hint.err { color: var(--red); }
+  .hint a { color: inherit; }
+
+  .seg { display: inline-flex; border: 1px solid rgba(20,20,20,.22); border-radius: 3px; padding: 3px; gap: 3px; }
+  .seg button { border: 0; border-radius: 2px; background: transparent; cursor: pointer; padding: 9px 18px; font: 500 .84rem/1 var(--ui); color: var(--graphite); }
+  .seg button[aria-checked="true"] { background: var(--ink); color: var(--paper); }
+  .when { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-top: 14px; }
+  .when[hidden] { display: none; }
+  .when input { min-height: 42px; -webkit-appearance: none; appearance: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 50px; padding: 0 20px;
+    border-radius: 3px; border: 0; cursor: pointer; text-decoration: none; font: 600 .76rem/1 var(--ui); letter-spacing: .1em; text-transform: uppercase;
+  }
+  .btn[disabled] { opacity: .5; cursor: wait; }
+  .btn-red { background: var(--red); color: #fff; width: 100%; }
+  .btn-chalk { background: var(--chalk); color: var(--ink); }
+  .btn-ghost { background: transparent; color: var(--chalk); border: 1px solid rgba(244,241,234,.3); }
+  .btn-small { min-height: 36px; padding: 0 12px; font-size: .64rem; }
+  .status { text-align: center; font: 500 .85rem/1.4 var(--ui); margin: 14px 0 0; color: var(--graphite); min-height: 1.2em; }
+  .preview { text-align: center; margin: 12px 0 0; font: 500 .8rem/1 var(--ui); }
+  .preview a { color: var(--graphite); }
+
+  .list { margin-top: 56px; }
+  .list[hidden] { display: none; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid rgba(244,241,234,.16); }
+  .bar h2 { font: 400 2rem/1 var(--serif); margin: 0; }
+  .bar .count { font: 500 .8rem/1.4 var(--ui); color: rgba(244,241,234,.6); margin-top: 6px; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { display: grid; grid-template-columns: 1fr auto; gap: 4px 18px; align-items: center; padding: 16px 0; border-bottom: 1px solid rgba(244,241,234,.1); }
+  li > div { grid-column: 1; }
+  li .nm { font: 400 1.35rem/1.15 var(--serif); }
+  li .ln { font: 400 .74rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; color: rgba(244,241,234,.55); overflow-wrap: anywhere; }
+  li .st { font: 500 .78rem/1.4 var(--ui); color: rgba(244,241,234,.6); }
+  li .st::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: rgba(244,241,234,.35); }
+  li .st.programado::before { background: var(--chalk); }
+  li .st.enviado { color: var(--chalk); }
+  li .st.enviado::before { background: var(--red); }
+  li .st.cancelado { text-decoration: line-through; }
+  li .btn { grid-row: 1 / span 3; grid-column: 2; }
+  @media (max-width: 560px) { li { grid-template-columns: 1fr; } li .btn { grid-row: auto; grid-column: 1; justify-self: start; margin-top: 8px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <span class="edition">Navidad 2026</span>
+    <a class="nav" href="crear">Crear una tarjeta →</a>
+  </div>
+
+  <div class="head">
+    <div class="lock" role="img" aria-label="Miranda Partners × Whitepaper"><img class="l-co" src="assets/empresas/miranda-partners.png" alt="" /><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="assets/regalo/logo-whitepaper-alpha.png" alt="" /></div>
+    <p class="eyebrow">Regalos de Miranda Partners</p>
+    <h1>Un regalo, <em>con su nombre.</em></h1>
+    <p>Pega el nombre y el correo de cada persona. A cada una le llega el sobre con su nombre, y al abrirlo ve la página de Miranda Partners × Whitepaper.</p>
+  </div>
+
+  <form id="f" autocomplete="off" novalidate>
+    <div class="field">
+      <label for="nombres">Personas <span class="opt">Nombre y correo, una por renglón</span></label>
+      <textarea id="nombres" placeholder="Ana Paula Fernández, ana@empresa.com&#10;Carlos Martínez, carlos@empresa.com&#10;…"></textarea>
+      <p class="hint" id="nHint">Puedes pegar dos columnas de Excel (nombre y correo).</p>
+    </div>
+    <div class="field">
+      <label for="msg">Mensaje de la nota <span class="opt">Opcional, para todos</span></label>
+      <textarea id="msg" maxlength="280" placeholder="Gracias por un año de confianza y trabajo en conjunto. Que el próximo venga con nuevas historias, perspectivas y aprendizajes."></textarea>
+      <p class="hint">Si lo dejas vacío, va este mensaje. La nota la firma Miranda Partners.</p>
+    </div>
+    <div class="row">
+      <div class="field">
+        <label for="de">Firma <span class="opt">Opcional</span></label>
+        <input id="de" maxlength="40" placeholder="Nombre de quien regala" />
+        <p class="hint" id="deHint">Si escribes un nombre, la nota dice «Nombre, Miranda Partners».</p>
+      </div>
+      <div class="field">
+        <label for="clave">Clave del equipo</label>
+        <input id="clave" type="password" autocomplete="current-password" placeholder="La misma de /crear" />
+      </div>
+    </div>
+    <div class="field">
+      <label for="fecha">Cuándo les llega <span class="opt">Hora del centro</span></label>
+      <div class="seg" role="radiogroup" aria-label="Cuándo les llega">
+        <button type="button" role="radio" id="cProg" aria-checked="true">Programar</button>
+        <button type="button" role="radio" id="cAhora" aria-checked="false">Ahora</button>
+      </div>
+      <div class="when" id="when">
+        <input id="fecha" type="date" aria-label="Fecha" />
+        <input id="hora" type="time" step="300" value="08:00" aria-label="Hora" />
+      </div>
+      <p class="hint" id="whenHint"></p>
+    </div>
+    <button class="btn btn-red" id="go" type="submit">Programar regalos</button>
+    <p class="status" id="status" role="status"></p>
+    <p class="preview"><a id="ver" href="./?e=miranda" target="_blank" rel="noopener">Ver cómo se abre</a></p>
+  </form>
+
+  <section class="list" id="list" hidden>
+    <div class="bar">
+      <div><h2>Enviados</h2><div class="count" id="count"></div></div>
+      <button class="btn btn-ghost" id="csv" type="button">Descargar lista (CSV)</button>
+    </div>
+    <ul id="ul"></ul>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+  var EMPRESA = "miranda";
+  var $ = function (id) { return document.getElementById(id); };
+  var items = [], enviando = false;
+  try { $("clave").value = localStorage.getItem("wp_clave_equipo") || ""; } catch (e) {}
+
+  function post(ruta, cuerpo) {
+    return fetch("/api/" + ruta, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) })
+      .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) { var e = new Error(j.error || "Error " + r.status); e.status = r.status; throw e; } return j; }); });
+  }
+  function status(t, err) { $("status").textContent = t; $("status").style.color = err ? "var(--red)" : ""; }
+  var espera = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+
+  // ---- Fechas (centro de México: UTC−6 todo el año)
+  var MX = 6 * 3600e3, MAX_DIAS = 30;
+  var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+  var MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+  function diaMX(mas) { return new Date(Date.now() - MX + (mas || 0) * 864e5).toISOString().slice(0, 10); }
+  function legible(iso) {
+    var d = new Date(new Date(iso).getTime() - MX), h = d.getUTCHours();
+    return DIAS[d.getUTCDay()] + " " + d.getUTCDate() + " de " + MESES[d.getUTCMonth()] + (h === 1 ? " a la " : " a las ") + h + ":" + ("0" + d.getUTCMinutes()).slice(-2);
+  }
+  function corta(iso) {
+    var d = new Date(new Date(iso).getTime() - MX);
+    return d.getUTCDate() + " " + MESES[d.getUTCMonth()].slice(0, 3) + ", " + d.getUTCHours() + ":" + ("0" + d.getUTCMinutes()).slice(-2);
+  }
+  $("fecha").min = diaMX(0); $("fecha").max = diaMX(MAX_DIAS);
+  $("fecha").value = diaMX(0) <= "2026-12-24" ? "2026-12-24" : diaMX(1);
+  var PROG = true;
+  function cuando() { // "" = ahora; null = incompleta
+    if (!PROG) return "";
+    var f = $("fecha").value, h = $("hora").value;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || !/^\d{2}:\d{2}/.test(h)) return null;
+    return f + "T" + h.slice(0, 5) + ":00-06:00";
+  }
+  function errorCuando() {
+    if (!PROG) return "";
+    var c = cuando(); if (c === null) return "Elige la fecha y la hora.";
+    var t = new Date(c).getTime();
+    if (t < Date.now() + 5 * 60e3) return "Esa hora ya pasó o está muy cerca. Elige una más adelante.";
+    if (t > Date.now() + MAX_DIAS * 864e5 - 60e3) return "Se puede programar hasta 30 días antes.";
+    return "";
+  }
+  function pintarCuando() {
+    var err = errorCuando();
+    $("whenHint").textContent = err || (PROG ? "Les llega el " + legible(cuando()) + "." : "Salen en cuanto das clic, uno tras otro.");
+    $("whenHint").classList.toggle("err", !!err);
+    pintarBoton();
+  }
+  function modo(p) {
+    PROG = p; $("when").hidden = !p;
+    $("cProg").setAttribute("aria-checked", String(p)); $("cAhora").setAttribute("aria-checked", String(!p));
+    pintarCuando();
+  }
+  $("cProg").addEventListener("click", function () { modo(true); });
+  $("cAhora").addEventListener("click", function () { modo(false); });
+  ["fecha", "hora"].forEach(function (id) { $(id).addEventListener("input", pintarCuando); $(id).addEventListener("change", pintarCuando); });
+  setInterval(function () { if (PROG && !enviando) pintarCuando(); }, 30e3);
+
+  // ---- Personas
+  var RE_CORREO = /[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}/i;
+  function renglones() {
+    return $("nombres").value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
+      var m = l.match(RE_CORREO), correo = m ? m[0].toLowerCase() : "";
+      var nombre = (m ? l.replace(m[0], " ") : l).replace(/[<>\t,;]+/g, " ").replace(/\s+/g, " ").trim();
+      return { nombre: nombre, correo: correo, linea: l };
+    });
+  }
+  function yaTienen() { // correos con un regalo programado o enviado
+    var ya = {}; items.forEach(function (i) { if (i.estado !== "cancelado") ya[i.correo] = i; }); return ya;
+  }
+  function plan() { // qué se va a mandar y qué se omite
+    var rs = renglones(), ya = yaTienen(), visto = {}, r = { todos: rs, mandar: [], omitidos: [], repetidos: 0, sinCorreo: 0, sinNombre: 0, largos: 0 };
+    rs.forEach(function (x) {
+      if (!x.correo) r.sinCorreo++; else if (!x.nombre) r.sinNombre++;
+      if (x.nombre.length > 40) r.largos++;
+      if (!x.correo || !x.nombre) return;
+      if (visto[x.correo]) { r.repetidos++; return; }
+      visto[x.correo] = 1;
+      if (ya[x.correo]) r.omitidos.push(x); else r.mandar.push(x);
+    });
+    return r;
+  }
+  function pintarPersonas() {
+    var r = plan(), t = [], err = r.sinCorreo || r.sinNombre;
+    if (r.sinCorreo) t.push(r.sinCorreo + (r.sinCorreo === 1 ? " renglón no tiene" : " renglones no tienen") + " correo");
+    if (r.sinNombre) t.push(r.sinNombre + (r.sinNombre === 1 ? " renglón no tiene" : " renglones no tienen") + " nombre");
+    if (r.largos) t.push(r.largos + (r.largos === 1 ? " nombre pasa" : " nombres pasan") + " de 40 caracteres y se va a recortar");
+    if (r.repetidos) t.push(r.repetidos + (r.repetidos === 1 ? " correo está repetido: se manda una vez" : " correos están repetidos: se manda una vez"));
+    if (r.omitidos.length) t.push(r.omitidos.length + (r.omitidos.length === 1 ? " ya tiene su regalo y se omite" : " ya tienen su regalo y se omiten") + " (ver la lista de abajo)");
+    if (r.mandar.length > 100) t.push("son " + r.mandar.length + " correos: si Resend sigue en el plan gratis, solo salen 100 al día");
+    $("nHint").textContent = t.length ? (r.mandar.length ? r.mandar.length + (r.mandar.length === 1 ? " persona lista; " : " personas listas; ") : "") + t.join("; ") + "."
+      : r.mandar.length ? r.mandar.length + (r.mandar.length === 1 ? " persona lista." : " personas listas.") : "Puedes pegar dos columnas de Excel (nombre y correo).";
+    $("nHint").classList.toggle("err", !!err || r.mandar.length > 100);
+    var p = r.mandar[0] || r.todos[0], q = new URLSearchParams({ e: EMPRESA });
+    if (p && p.nombre) q.set("p", p.nombre.slice(0, 40));
+    if ($("de").value.trim()) q.set("d", $("de").value.trim());
+    if ($("msg").value.trim()) q.set("m", $("msg").value.trim());
+    $("ver").href = "./?" + q.toString();
+    $("ver").textContent = p && p.nombre ? "Ver cómo se abre (con el nombre de " + p.nombre.split(" ")[0] + ")" : "Ver cómo se abre";
+    pintarBoton();
+    return r;
+  }
+  function pintarBoton() {
+    if (enviando) return;
+    var n = plan().mandar.length;
+    $("go").textContent = (PROG ? "Programar " : "Enviar ") + (n ? n + (n === 1 ? " regalo" : " regalos") : "regalos") + (PROG ? "" : " ahora");
+  }
+  ["nombres", "de", "msg"].forEach(function (id) { $(id).addEventListener("input", pintarPersonas); });
+
+  // ---- Enviar: uno por uno (Resend acepta pocas solicitudes por segundo)
+  function mandarUno(x, comun) {
+    return post("crear", { clave: comun.clave, p: x.nombre, d: comun.de, m: comun.msg, e: EMPRESA }).then(function (j) {
+      var intento = 0;
+      function enviar() {
+        return post("enviar", { clave: comun.clave, correo: x.correo, url: j.url, p: x.nombre, d: comun.de, cuando: comun.cuando || undefined, e: EMPRESA })
+          .catch(function (e) { if (e.status === 429 && ++intento <= 4) return espera(1500 * intento).then(enviar); throw e; });
+      }
+      return enviar();
+    });
+  }
+  $("f").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    if (enviando) return;
+    var clave = $("clave").value.trim(), r = pintarPersonas(), errC = errorCuando(), c = cuando();
+    if (!r.todos.length) { status("Pega al menos una persona.", true); $("nombres").focus(); return; }
+    if (r.sinCorreo || r.sinNombre) { status("Cada renglón necesita nombre y correo.", true); $("nombres").focus(); return; }
+    if (!r.mandar.length) { status("Todas esas personas ya tienen su regalo.", true); return; }
+    if (errC) { status(errC, true); return; }
+    if (!clave) { status("Escribe la clave del equipo.", true); $("clave").focus(); return; }
+    var n = r.mandar.length, cuantos = n + (n === 1 ? " correo" : " correos");
+    if (!confirm(c ? "¿Programar " + cuantos + " para el " + legible(c) + "?" : "¿Enviar " + cuantos + " ahora?")) return;
+
+    var comun = { clave: clave, de: $("de").value.trim(), msg: $("msg").value.trim(), cuando: c };
+    var hechos = 0, fallas = [], cola = r.mandar.slice(), mensajeFalla = "";
+    enviando = true; $("go").disabled = true;
+    function siguiente() {
+      var x = cola.shift(); if (!x) return Promise.resolve();
+      status((c ? "Programando " : "Enviando ") + (hechos + fallas.length + 1) + " de " + n + "…");
+      return mandarUno(x, comun).then(function () {
+        hechos++; if (hechos === 1) { try { localStorage.setItem("wp_clave_equipo", clave); } catch (e) {} }
+      }, function (e) {
+        if (e.status === 401) { cola.length = 0; throw e; } // clave mala: no tiene caso seguir
+        fallas.push(x); mensajeFalla = e.message;
+      }).then(function () { return espera(600); }).then(siguiente);
+    }
+    siguiente().then(function () {
+      var omit = r.omitidos.map(function (o) { return o.linea; });
+      if (fallas.length) {
+        $("nombres").value = fallas.map(function (f) { return f.linea; }).join("\n");
+        status(hechos + " listos. No se pudieron mandar " + fallas.length + " (" + mensajeFalla + "); quedaron en la caja para intentarlo otra vez.", true);
+      } else {
+        $("nombres").value = "";
+        status((c ? "Programados " : "Enviados ") + hechos + (hechos === 1 ? " regalo" : " regalos") + (c ? " para el " + legible(c) : "") + "." +
+          (omit.length ? " Se omitieron " + omit.length + " que ya tenían su regalo." : ""));
+      }
+    }, function (e) { status(e.message, true); })
+      .then(function () { enviando = false; $("go").disabled = false; return cargar(); })
+      .then(pintarPersonas);
+  });
+
+  // ---- Lista de enviados
+  function cargar() {
+    var clave = $("clave").value.trim(); if (!clave) return Promise.resolve();
+    return post("envios", { clave: clave, e: EMPRESA }).then(function (j) { items = j.items || []; dibujar(); pintarPersonas(); },
+      function (e) { if (e.status === 401) status("Clave incorrecta.", true); });
+  }
+  function textoEstado(i) {
+    return i.estado === "programado" ? "Programado · le llega el " + legible(i.cuando)
+      : i.estado === "cancelado" ? "Cancelado"
+      : "Enviado · " + corta(i.cuando || i.enviado);
+  }
+  function dibujar() {
+    var ul = $("ul"), cuenta = { programado: 0, enviado: 0, cancelado: 0 };
+    items.forEach(function (i) { cuenta[i.estado]++; });
+    $("list").hidden = !items.length;
+    var partes = [items.length + (items.length === 1 ? " persona" : " personas")];
+    if (cuenta.programado) partes.push(cuenta.programado + (cuenta.programado === 1 ? " programado" : " programados"));
+    if (cuenta.enviado) partes.push(cuenta.enviado + (cuenta.enviado === 1 ? " enviado" : " enviados"));
+    if (cuenta.cancelado) partes.push(cuenta.cancelado + (cuenta.cancelado === 1 ? " cancelado" : " cancelados"));
+    $("count").textContent = partes.join(" · ");
+    ul.textContent = "";
+    items.forEach(function (it) {
+      var li = document.createElement("li");
+      [["nm", it.p || "Sin nombre"], ["ln", it.correo + " · " + it.url], ["st " + it.estado, textoEstado(it)]].forEach(function (x) {
+        var d = document.createElement("div"); d.className = x[0]; d.textContent = x[1]; li.appendChild(d);
+      });
+      if (it.estado === "programado") {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "btn btn-ghost btn-small"; b.textContent = "Cancelar";
+        b.addEventListener("click", function () { cancelar(it, b); });
+        li.appendChild(b);
+      }
+      ul.appendChild(li);
+    });
+  }
+  function cancelar(it, b) {
+    if (!confirm("¿Cancelar el regalo para " + (it.p || it.correo) + " (" + it.correo + ") del " + legible(it.cuando) + "?\n\nDespués puedes volver a pegarlo arriba para mandarlo de nuevo.")) return;
+    b.disabled = true; b.textContent = "Cancelando…";
+    post("programados", { clave: $("clave").value.trim(), cancelar: it.id })
+      .then(function () { status("Cancelado el regalo para " + (it.p || it.correo) + "."); }, function (e) { status(e.message, true); })
+      .then(cargar);
+  }
+  function csvCelda(v) { v = String(v == null ? "" : v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+  $("csv").addEventListener("click", function () {
+    var filas = [["Nombre", "Correo", "Enlace", "Estado", "Fecha (hora del centro)"]].concat(items.map(function (i) {
+      return [i.p, i.correo, i.url, i.estado, i.estado === "cancelado" ? "" : corta(i.cuando || i.enviado)];
+    }));
+    var blob = new Blob(["﻿" + filas.map(function (f) { return f.map(csvCelda).join(","); }).join("\n")], { type: "text/csv;charset=utf-8" });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "regalos-miranda-partners.csv";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  });
+  $("clave").addEventListener("change", cargar);
+  setInterval(function () { if (!enviando && document.visibilityState === "visible") cargar(); }, 60e3);
+
+  modo(true);
+  pintarPersonas();
+  cargar();
+})();
+</script>
+</body>
+</html>

@@ -1,9 +1,11 @@
 // POST /api/crear  → guarda los datos de una tarjeta y devuelve un código corto.
 // Cuerpo JSON: { clave, p, d, m, a, o }  (para, de, mensaje, enlace de activación, o=1: regalo con QR y opt in, ver api/optin.js;
-// c: correo que dio el cliente para esa persona; solo ese correo puede hacer opt in. Nunca va en el enlace)
+// c: correo que dio el cliente para esa persona; solo ese correo puede hacer opt in. Nunca va en el enlace;
+// e: empresa que regala, de api/_empresas.js, p. ej. "miranda")
 // Requiere la variable de entorno CLAVE_EQUIPO para que solo el equipo pueda crear links.
 const crypto = require("crypto");
 const { redis } = require("./_redis");
+const EMPRESAS = require("./_empresas");
 
 const ALFABETO = "23456789abcdefghjkmnpqrstuvwxyz"; // sin 0/o, 1/l/i para que no se confundan
 const LARGO = 6;                                     // 6 caracteres: no choca con /crear ni otras rutas
@@ -40,6 +42,11 @@ module.exports = async (req, res) => {
   const datos = { p: limpio(body.p, 40), d: limpio(body.d, 40), m: limpio(body.m, 280) };
   if (body.a && activacionValida(body.a)) datos.a = String(body.a).slice(0, 500);
   if (body.o) datos.o = 1;
+  if (body.e) {
+    const e = String(body.e).toLowerCase();
+    if (!Object.prototype.hasOwnProperty.call(EMPRESAS, e)) return res.status(400).json({ error: "Empresa desconocida." });
+    datos.e = e;
+  }
   if (body.o && body.c) {
     const correo = String(body.c).trim().toLowerCase();
     if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/.test(correo) || correo.length > 200)

@@ -3,7 +3,8 @@
 <head>
 <meta charset="UTF-8" />
 <title>Hero del correo de regalo</title>
-<!-- Fuente para generar email/regalo-hero.jpg (600×640 px, exportado al doble: 1200×1280). No se usa en el correo directamente. -->
+<!-- Fuente para generar email/regalo-hero.jpg (600×640 px, exportado al doble: 1200×1280). No se usa en el correo directamente.
+     Con ?e=miranda genera email/regalo-hero-miranda.jpg: alianza «Miranda Partners × Whitepaper» arriba y en el sello del sobre (como la opción B de la landing). -->
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@500;600&display=swap" rel="stylesheet" />
 <style>
   :root { --red: #FF383C; --chalk: #f4f1ea; --ink: #141414; --cream: #f3ecdf; --pine: #1b231f;
@@ -39,13 +40,21 @@
   .env .to small { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
   .env .to span { display: block; margin-top: 3px; font: italic 400 24px/1 "Instrument Serif", serif; color: var(--ink); }
   .env .stamp { position: absolute; right: 28px; bottom: 28px; text-align: right; font: 600 9.5px/1.4 "Inter", sans-serif; letter-spacing: .18em; color: rgba(20,20,20,.5); text-transform: uppercase; }
+  .lock { display: none; align-items: center; justify-content: center; gap: 15px; width: 300px; }
+  .lock .l-co { width: 41%; height: auto; }
+  .lock .l-wp { width: 43%; height: auto; filter: brightness(0) invert(1); }
+  .lock svg { width: 5%; flex: none; display: block; }
+  .co .top { top: 18px; padding-bottom: 12px; }
+  .co .top .wm { display: none; }
+  .co .lock { display: flex; }
   .spark { position: absolute; width: 90px; filter: brightness(0) invert(1) sepia(.25); }
   .hint { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font: 500 11px/1 "Inter", sans-serif; letter-spacing: .2em; text-transform: uppercase; color: rgba(244,241,234,.75); }
 </style>
 </head>
 <body>
 <div class="hero">
-  <div class="top"><img class="wm" src="../../assets/regalo/logo-whitepaper-alpha.png" alt=""></div>
+  <div class="top"><img class="wm" src="../../assets/regalo/logo-whitepaper-alpha.png" alt="">
+    <div class="lock"><img class="l-co" alt=""><svg viewBox="0 0 20 20"><path d="M3 3 17 17M17 3 3 17" stroke="#fff" stroke-width="1.5" fill="none"/></svg><img class="l-wp" src="../../assets/regalo/logo-whitepaper-alpha.png" alt=""></div></div>
   <div class="eyebrow">Tienes un regalo</div>
   <h1>Tu regalo de<br><em>Whitepaper.</em></h1>
   <img class="spark" src="../../assets/regalo/destellos-rojo.png" style="left:478px;top:212px;transform:rotate(-8deg)">
@@ -61,6 +70,15 @@
     </div>
   </div>
 </div>
-<script>window.render = function () {};</script>
+<script>
+  window.render = function () {};
+  var EMPRESAS = { miranda: { nombre: "Miranda Partners", logo: "../../assets/empresas/miranda-partners.png" } };
+  var co = EMPRESAS[new URLSearchParams(location.search).get("e")];
+  if (co) {
+    document.querySelector(".hero").classList.add("co");
+    document.querySelector(".lock .l-co").src = co.logo;
+    var st = document.querySelector(".env .stamp"); st.textContent = ""; st.append(co.nombre, document.createElement("br"), "× Whitepaper");
+  }
+</script>
 </body>
 </html>

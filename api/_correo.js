@@ -1,6 +1,14 @@
 // Plantilla del correo de regalo (generada a partir de email/correo-regalo.html).
 // enlace: link corto de la persona (ya validado en api/enviar.js)
-function correoHTML(enlace) {
+// emp (opcional): empresa de api/_empresas.js → encabezado con la alianza y una línea al pie
+const IMG = "https://campa-anavidad.vercel.app/";
+const escH = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+function correoHTML(enlace, emp) {
+  const hero = emp ? emp.hero : "email/regalo-hero.jpg";
+  const alt = emp ? `${escH(emp.nombre)} × Whitepaper. Tienes un regalo: un sobre con lacre rojo. Suscripción anual.`
+                  : "Tienes un regalo. Tu regalo de Whitepaper: un sobre con lacre rojo. Suscripción anual.";
+  const pie = emp ? `
+              <p style="margin:14px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.5;color:#8f948f;">Un regalo en colaboración con ${escH(emp.nombre)}.</p>` : "";
   return `<!doctype html>
 <html lang="es" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
 <head>
@@ -37,7 +45,7 @@ function correoHTML(enlace) {
           <tr>
             <td align="center" style="padding:0;">
               <a href="${enlace}" target="_blank">
-                <img src="https://campa-anavidad.vercel.app/email/regalo-hero.jpg" width="600" alt="Tienes un regalo. Tu regalo de Whitepaper: un sobre con lacre rojo. Suscripción anual." style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;color:#f4f1ea;font-family:Georgia,serif;font-size:22px;background:#1b231f;" />
+                <img src="${IMG}${hero}" width="600" alt="${alt}" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;color:#f4f1ea;font-family:Georgia,serif;font-size:22px;background:#1b231f;" />
               </a>
             </td>
           </tr>
@@ -66,7 +74,7 @@ function correoHTML(enlace) {
           <!-- Firma -->
           <tr>
             <td align="center" style="padding:44px 48px 0 48px;">
-              <img src="https://campa-anavidad.vercel.app/email/w-roja.png" width="34" alt="" style="display:block;width:34px;height:auto;border:0;" />
+              <img src="${IMG}email/w-roja.png" width="34" alt="" style="display:block;width:34px;height:auto;border:0;" />
             </td>
           </tr>
 
@@ -75,7 +83,7 @@ function correoHTML(enlace) {
             <td class="px" align="center" style="padding:28px 48px 44px 48px;">
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid #34413a;font-size:0;line-height:0;">&nbsp;</td></tr></table>
               <p style="margin:22px 0 0 0;font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:3px;color:#f4f1ea;">WHITEPAPER</p>
-              <p style="margin:8px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.5;color:#8f948f;">Lo que la comunidad empresarial necesita saber.</p>
+              <p style="margin:8px 0 0 0;font-family:Georgia,'Times New Roman',serif;font-size:14px;line-height:1.5;color:#8f948f;">Lo que la comunidad empresarial necesita saber.</p>${pie}
             </td>
           </tr>
 
@@ -87,8 +95,9 @@ function correoHTML(enlace) {
 </html>
 `;
 }
-function correoTexto(enlace, para, de) {
+function correoTexto(enlace, para, de, emp) {
   return (para ? para + ", t" : "T") + "ienes un regalo" + (de ? " de " + de : "") + ": un año de Whitepaper.\n\n" +
-    "Ábrelo aquí: " + enlace + "\n\nUn año de nuevas historias, perspectivas y aprendizajes sobre los negocios en México.\n\nWhitepaper\nLo que la comunidad empresarial necesita saber.";
+    "Ábrelo aquí: " + enlace + "\n\nUn año de nuevas historias, perspectivas y aprendizajes sobre los negocios en México.\n\nWhitepaper\nLo que la comunidad empresarial necesita saber." +
+    (emp ? "\n\nUn regalo en colaboración con " + emp.nombre + "." : "");
 }
 module.exports = { correoHTML, correoTexto };

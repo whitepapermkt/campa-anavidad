@@ -22,7 +22,7 @@ module.exports = async (req, res) => {
   try {
     if (body.cancelar) {
       const id = String(body.cancelar);
-      // Solo se cancelan envíos que salieron de /crear
+      // Solo se cancelan envíos anotados en "prog" (de /crear o de /miranda-enviar)
       if (!/^[0-9a-f-]{36}$/i.test(id) || (await redis(["ZSCORE", "prog", id])) == null)
         return res.status(404).json({ error: "Ese correo ya no está en la lista de programados." });
       const apiKey = process.env.RESEND_API_KEY;
@@ -33,7 +33,15 @@ module.exports = async (req, res) => {
       const j = await r.json().catch(() => ({}));
       if (!r.ok) return res.status(502).json({ error: "Resend: " + (j.message || r.status) });
       await redis(["ZREM", "prog", id]);
+      const raw = await redis(["GET", "prog:" + id]);
       await redis(["DEL", "prog:" + id]);
+      // Si era un regalo de empresa, marcarlo como cancelado en su lista (api/envios.js)
+      const x = raw ? JSON.parse(raw) : null;
+      if (x && x.e) {
+        const ant = await redis(["HGET", "envios:" + x.e, x.correo]);
+        const en = ant ? JSON.parse(ant) : null;
+        if (en && en.id === id) await redis(["HSET", "envios:" + x.e, x.correo, JSON.stringify({ ...en, cancelado: new Date().toISOString() })]);
+      }
       return res.status(200).json({ ok: true });
     }
 
