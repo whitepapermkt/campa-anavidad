@@ -5,7 +5,7 @@
 // GET  ?g=<codigo>                         → { nombre, hecho, correo (oculto en parte) }
 // POST { g, correo, acepto: true }          → guarda el opt in y manda el aviso
 // POST { clave, accion: "lista" }           → personas con QR y su estado (equipo)
-// POST { clave, accion: "aviso", para }     → correo al que llegan los avisos (equipo; se guarda en Redis, no en el código)
+// POST { clave, accion: "aviso", para }     → hasta dos correos (separados por coma) a los que llegan los avisos (equipo; se guarda en Redis, no en el código)
 //
 // Redis: "g:<codigo>" datos del regalo · "qr" sorted set de códigos con QR · "optin:<codigo>" el opt in · "optin:aviso"
 const crypto = require("crypto");
@@ -14,8 +14,10 @@ const { redis } = require("./_redis");
 const TEXTO_ACEPTO = "Acepto recibir Whitepaper en este correo.";
 const MAX_CAMBIOS = 3; // veces que la misma persona puede volver a mandar su correo
 const MAX_INTENTOS = 10; // correos que no coinciden, por regalo y por día
+const MAX_AVISO = 2; // correos que reciben cada aviso
 const VIGENCIA = 60 * 60 * 24 * 400;
 const correoOk = (c) => /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(c) && c.length <= 200;
+const lista = (s) => [...new Set(String(s || "").toLowerCase().split(/[\s,;]+/).filter(Boolean))];
 const esc = (s) => String(s).replace(/[&<>"]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
 
 function oculto(c) {
@@ -42,7 +44,8 @@ async function regalo(c) {
 
 async function avisar(para, persona, correo, enlace, fecha, cambio) {
   const apiKey = process.env.RESEND_API_KEY;
-  if (!apiKey || !para) return false;
+  const destinos = lista(para);
+  if (!apiKey || !destinos.length) return false;
   const asunto = (cambio ? "Opt in (cambió su correo): " : "Opt in: ") + persona;
   const filas = [["Nombre", persona], ["Correo", correo], ["Fecha", fecha + " (hora del centro)"], ["Su regalo", enlace]];
   const html = `<div style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.55;color:#141414;max-width:560px">
@@ -55,7 +58,7 @@ async function avisar(para, persona, correo, enlace, fecha, cambio) {
   const r = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ from: process.env.REMITENTE || "Whitepaper <regalos@whitepaper.mx>", to: [para], reply_to: correo, subject: asunto, html, text }),
+    body: JSON.stringify({ from: process.env.REMITENTE || "Whitepaper <regalos@whitepaper.mx>", to: destinos, reply_to: correo, subject: asunto, html, text }),
   });
   return r.ok;
 }
@@ -82,8 +85,11 @@ module.exports = async (req, res) => {
     if (body.accion) {
       if (!claveOk(body)) return res.status(401).json({ error: "Clave incorrecta." });
       if (body.accion === "aviso") {
-        const para = String(body.para || "").trim().toLowerCase();
-        if (!correoOk(para)) return res.status(400).json({ error: "Revisa el correo para los avisos." });
+        const correos = lista(body.para);
+        if (!correos.length) return res.status(400).json({ error: "Escribe el correo al que llegan los avisos." });
+        if (correos.length > MAX_AVISO) return res.status(400).json({ error: "Para los avisos, máximo dos correos." });
+        if (!correos.every(correoOk)) return res.status(400).json({ error: "Revisa los correos para los avisos." });
+        const para = correos.join(", ");
         await redis(["SET", "optin:aviso", para]);
         return res.status(200).json({ ok: true, aviso: para });
       }

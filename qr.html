@@ -103,8 +103,8 @@
       </div>
       <div class="field">
         <label for="aviso">Avisos de opt in a</label>
-        <input id="aviso" type="email" inputmode="email" placeholder="tu@whitepaper.mx" />
-        <p class="hint" id="avisoHint">Aquí llega un correo cada vez que alguien acepta.</p>
+        <input id="aviso" type="text" inputmode="email" autocapitalize="off" spellcheck="false" placeholder="tu@whitepaper.mx, otra@whitepaper.mx" />
+        <p class="hint" id="avisoHint">Hasta dos correos, separados por coma. Les llega un aviso cada vez que alguien acepta.</p>
       </div>
     </div>
     <div class="field">
@@ -185,7 +185,7 @@
     return api({ clave: clave, accion: "lista" }).then(function (j) {
       items = j.items.slice().sort(function (a, b) { return a.nombre.localeCompare(b.nombre, "es"); });
       if (j.aviso && !$("aviso").value) $("aviso").value = j.aviso;
-      $("avisoHint").textContent = j.aviso ? "Los avisos llegan a " + j.aviso + "." : "Escribe a qué correo llegan los avisos.";
+      $("avisoHint").textContent = j.aviso ? "Los avisos llegan a " + correosAviso(j.aviso).join(" y ") + "." : "Escribe a qué correos llegan los avisos (hasta dos, separados por coma).";
       $("avisoHint").classList.toggle("err", !j.aviso);
       dibujar();
     }, function (e) { status(e.message, true); });
@@ -215,6 +215,22 @@
   });
 
   // ---- Generar
+  function correosAviso(t) {
+    var ya = {};
+    return String(t || "").toLowerCase().split(/[\s,;]+/).filter(function (x) { if (!x || ya[x]) return false; ya[x] = 1; return true; });
+  }
+  function errorAviso(avisos) {
+    return !avisos.length ? "Escribe el correo al que llegan los avisos." : avisos.length > 2 ? "Para los avisos, máximo dos correos." :
+      avisos.some(function (x) { return !/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(x); }) ? "Revisa los correos para los avisos." : "";
+  }
+  $("aviso").addEventListener("change", function () { // guardar sin tener que generar QRs
+    var clave = $("clave").value.trim(), avisos = correosAviso($("aviso").value), err = errorAviso(avisos), h = $("avisoHint");
+    if (!clave) { h.textContent = "Escribe la clave del equipo para guardar los avisos."; h.classList.add("err"); return; }
+    if (err) { h.textContent = err; h.classList.add("err"); return; }
+    api({ clave: clave, accion: "aviso", para: avisos.join(", ") }).then(function (j) {
+      $("aviso").value = j.aviso; h.textContent = "Guardado. Los avisos llegan a " + correosAviso(j.aviso).join(" y ") + "."; h.classList.remove("err");
+    }, function (e) { h.textContent = e.message; h.classList.add("err"); });
+  });
   var RE_CORREO = /[^\s@<>"',;]+@[^\s@<>"',;]+\.[a-z]{2,}/i;
   function renglones() {
     return $("nombres").value.split("\n").map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) {
@@ -238,12 +254,13 @@
   });
   $("f").addEventListener("submit", function (e) {
     e.preventDefault();
-    var clave = $("clave").value.trim(), aviso = $("aviso").value.trim();
+    var clave = $("clave").value.trim(), avisos = correosAviso($("aviso").value), aviso = avisos.join(", ");
     var nombres = renglones();
     if (!clave) { status("Escribe la clave del equipo.", true); $("clave").focus(); return; }
     if (!nombres.length) { status("Escribe al menos una persona.", true); $("nombres").focus(); return; }
     if (nombres.some(function (r2) { return !r2.correo || !r2.nombre; })) { status("Cada renglón necesita nombre y correo.", true); $("nombres").focus(); return; }
-    if (!/^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(aviso)) { status("Escribe el correo al que llegan los avisos.", true); $("aviso").focus(); return; }
+    var avisoErr = errorAviso(avisos);
+    if (avisoErr) { status(avisoErr, true); $("aviso").focus(); return; }
     var hechos = 0, fallas = [];
     $("gen").disabled = true;
     api({ clave: clave, accion: "aviso", para: aviso }).then(function () {
